@@ -8,10 +8,17 @@
   <meta name="apple-mobile-web-app-title" content="Pico Hero" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#233329" />
-  <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/portrait_jonathan.png" />
+  <script>
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      var m = document.createElement('link');
+      m.rel = 'manifest';
+      m.href = 'manifest.json';
+      document.head.appendChild(m);
+    }
+  </script>
   <title>皮可小英雄 Pico Hero — 第一章：青草坡</title>
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=6" />
 </head>
 <body>
   <div id="game-shell">
@@ -270,17 +277,11 @@
     </div>
   </div>
 
-  <div id="orientation-prompt" role="status" aria-live="polite">
-    <div class="orientation-icon" aria-hidden="true">↻</div>
-    <h1 data-i18n="orientation_title">請旋轉裝置</h1>
-    <p data-i18n="orientation_message">本遊戲固定以 16:9 橫向顯示。請將手機轉為橫向以繼續。</p>
-  </div>
-
-  <script src="js/i18n.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/level1.js"></script>
-  <script src="js/entities.js"></script>
-  <script src="js/renderer.js"></script>
-  <script src="js/main.js"></script>
+  <script src="js/i18n.js?v=6"></script>
+  <script src="js/audio.js?v=6"></script>
+  <script src="js/level1.js?v=6"></script>
+  <script src="js/entities.js?v=6"></script>
+  <script src="js/renderer.js?v=6"></script>
+  <script src="js/main.js?v=6"></script>
 </body>
 </html>

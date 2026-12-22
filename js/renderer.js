@@ -139,12 +139,12 @@ window.GameRenderer = (function () {
     }
     ctx.globalAlpha = 1;
 
-    ctx.font = 'bold 18px "Noto Sans TC", sans-serif';
+    ctx.font = 'bold 36px "Noto Sans TC", sans-serif';
     ctx.textAlign = 'center';
     for (const ft of world.floatingTexts) {
       ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = 'rgba(59, 39, 24, 0.85)';
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = 'rgba(59, 39, 24, 0.9)';
       ctx.strokeText(ft.text, ft.x, ft.y);
       ctx.fillStyle = ft.color;
       ctx.fillText(ft.text, ft.x, ft.y);
@@ -271,11 +271,15 @@ window.GameRenderer = (function () {
       drawRoundedRect(ctx, plat.x + 10, plat.y - 3, plat.w - 20, 12, 6);
       ctx.fill();
 
-      // Subtle arrow indicator for Lele tunnel
-      ctx.fillStyle = 'rgba(255, 244, 190, 0.85)';
-      ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+      // Subtle arrow indicator for Lele tunnel (2x text)
+      ctx.fillStyle = 'rgba(255, 244, 190, 0.95)';
+      ctx.strokeStyle = 'rgba(59, 39, 24, 0.9)';
+      ctx.lineWidth = 5;
+      ctx.font = 'bold 26px "Noto Sans TC", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(window.I18N.lang === 'zh' ? '🐹 樂樂通道' : '🐹 Lele Tunnel', plat.x + plat.w / 2, plat.y + 32);
+      const label = window.I18N.lang === 'zh' ? '🐹 樂樂通道' : '🐹 Lele Tunnel';
+      ctx.strokeText(label, plat.x + plat.w / 2, plat.y + 38);
+      ctx.fillText(label, plat.x + plat.w / 2, plat.y + 38);
       return;
     }
 
@@ -362,17 +366,17 @@ window.GameRenderer = (function () {
 
   function drawSignpost(ctx, s) {
     ctx.fillStyle = '#8b5e34';
-    ctx.fillRect(s.x - 4, s.y - 44, 8, 44);
+    ctx.fillRect(s.x - 5, s.y - 48, 10, 48);
     ctx.fillStyle = '#d4a36a';
-    drawRoundedRect(ctx, s.x - 22, s.y - 58, 44, 24, 5);
+    drawRoundedRect(ctx, s.x - 26, s.y - 72, 52, 34, 7);
     ctx.fill();
     ctx.strokeStyle = '#5a3a1e';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.5;
     ctx.stroke();
     ctx.fillStyle = '#4e3118';
-    ctx.font = 'bold 12px sans-serif';
+    ctx.font = 'bold 24px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('!', s.x, s.y - 42);
+    ctx.fillText('!', s.x, s.y - 47);
   }
 
   function drawCheckpoint(ctx, cp, reached, time) {
@@ -489,10 +493,10 @@ window.GameRenderer = (function () {
     // Cute grumpy/sneezy eyes
     ctx.fillStyle = '#2d1c12';
     if (e.stunTimer > 0) {
-      // Dizzy X eyes
-      ctx.font = 'bold 12px sans-serif';
+      // Dizzy X eyes (2x)
+      ctx.font = 'bold 22px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('>  <', 0, -e.h * 0.4);
+      ctx.fillText('> <', 0, -e.h * 0.36);
     } else {
       ctx.beginPath();
       ctx.arc(-8, -e.h * 0.45, 3.5, 0, Math.PI * 2);
@@ -713,18 +717,18 @@ window.GameRenderer = (function () {
     const spin = (world.activeIdx === 2 && state === 'doublejump') ? p.spinAngle : 0;
     drawHeroSprite(ctx, world.activeIdx, frameIdx, p.x, p.y, p.w, p.h, p.facing, sx, sy, bob, blink ? 0.45 : 1, 0, spin);
 
-    // 6. Qiuqiu sleepy idle Zzz!
+    // 6. Qiuqiu sleepy idle Zzz! (2x)
     if (world.activeIdx === 1 && state === 'idle' && p.idleTimer > 1.4) {
       ctx.save();
-      const zFloat = (time * 18) % 28;
-      ctx.globalAlpha = 1 - zFloat / 28;
+      const zFloat = (time * 18) % 34;
+      ctx.globalAlpha = 1 - zFloat / 34;
       ctx.fillStyle = '#fff8dc';
       ctx.strokeStyle = '#5a3e28';
-      ctx.lineWidth = 3;
-      ctx.font = 'bold 14px sans-serif';
+      ctx.lineWidth = 5;
+      ctx.font = 'bold 28px sans-serif';
       ctx.textAlign = 'center';
-      ctx.strokeText('Zzz', p.x + p.w / 2 + 16, p.y - 6 - zFloat);
-      ctx.fillText('Zzz', p.x + p.w / 2 + 16, p.y - 6 - zFloat);
+      ctx.strokeText('Zzz', p.x + p.w / 2 + 20, p.y - 10 - zFloat);
+      ctx.fillText('Zzz', p.x + p.w / 2 + 20, p.y - 10 - zFloat);
       ctx.restore();
     }
 
@@ -776,19 +780,21 @@ window.GameRenderer = (function () {
   function drawToast(ctx, W, text, alpha) {
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.font = 'bold 16px "Noto Sans TC", sans-serif';
-    const tw = Math.min(W - 80, ctx.measureText(text).width + 44);
+    ctx.font = 'bold 32px "Noto Sans TC", sans-serif';
+    const maxW = W - 64;
+    const rawW = ctx.measureText(text).width + 56;
+    const tw = Math.min(maxW, rawW);
     const x = (W - tw) / 2;
-    const y = 104;
-    ctx.fillStyle = 'rgba(59, 39, 24, 0.88)';
-    drawRoundedRect(ctx, x, y, tw, 38, 19);
+    const y = 132;
+    ctx.fillStyle = 'rgba(59, 39, 24, 0.92)';
+    drawRoundedRect(ctx, x, y, tw, 60, 30);
     ctx.fill();
     ctx.strokeStyle = '#ffd57e';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 3;
     ctx.stroke();
     ctx.fillStyle = '#fff8ea';
     ctx.textAlign = 'center';
-    ctx.fillText(text, W / 2, y + 25);
+    ctx.fillText(text, W / 2, y + 41, maxW - 32);
     ctx.restore();
   }
 

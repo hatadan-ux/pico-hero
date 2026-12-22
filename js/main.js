@@ -155,21 +155,67 @@
     setScreenVisibility();
   }
 
-  // Keyboard Listeners
-  window.addEventListener('keydown', e => {
+  // Normalize keyboard events across e.code, e.key, and e.keyCode (works even with Chinese IME active!)
+  const KEYCODE_MAP = {
+    32: 'Space', 13: 'Enter', 27: 'Escape',
+    37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown',
+    49: 'Digit1', 50: 'Digit2', 51: 'Digit3',
+    65: 'KeyA', 67: 'KeyC', 68: 'KeyD', 74: 'KeyJ', 75: 'KeyK',
+    76: 'KeyL', 80: 'KeyP', 81: 'KeyQ', 87: 'KeyW', 88: 'KeyX', 90: 'KeyZ'
+  };
+  const KEYCHAR_MAP = {
+    ' ': 'Space', 'enter': 'Enter', 'escape': 'Escape',
+    'arrowleft': 'ArrowLeft', 'arrowup': 'ArrowUp', 'arrowright': 'ArrowRight', 'arrowdown': 'ArrowDown',
+    '1': 'Digit1', '2': 'Digit2', '3': 'Digit3',
+    'a': 'KeyA', 'c': 'KeyC', 'd': 'KeyD', 'j': 'KeyJ', 'k': 'KeyK',
+    'l': 'KeyL', 'p': 'KeyP', 'q': 'KeyQ', 'w': 'KeyW', 'x': 'KeyX', 'z': 'KeyZ'
+  };
+  const GAME_KEYS = new Set([
+    'Space', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown',
+    'KeyA', 'KeyD', 'KeyW', 'KeyJ', 'KeyK', 'KeyL', 'KeyQ', 'KeyZ', 'KeyX', 'KeyC',
+    'Digit1', 'Digit2', 'Digit3'
+  ]);
+
+  function normalizeKey(e) {
+    if (e.code && GAME_KEYS.has(e.code)) return e.code;
+    if (e.code === 'Enter' || e.code === 'Escape' || e.code === 'KeyP') return e.code;
+    const k = (e.key || '').toLowerCase();
+    if (KEYCHAR_MAP[k]) return KEYCHAR_MAP[k];
+    if (KEYCODE_MAP[e.keyCode]) return KEYCODE_MAP[e.keyCode];
+    return e.code || e.key || '';
+  }
+
+  function blurActiveButton() {
+    if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+      document.activeElement.blur();
+    }
+  }
+
+  // Release focus after any button click so Space/Enter/letters never re-trigger buttons
+  document.addEventListener('click', e => {
+    if (e.target && e.target.closest && e.target.closest('button')) {
+      setTimeout(blurActiveButton, 0);
+    }
+  });
+
+  // Keyboard Listeners (document capture phase for maximum reliability)
+  document.addEventListener('keydown', e => {
     window.AudioEngine.unlock();
-    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+    const code = normalizeKey(e);
+    console.log('[PicoHero keydown]', { state, rawCode: e.code, rawKey: e.key, keyCode: e.keyCode, normalized: code });
+
+    if (GAME_KEYS.has(code) && (state === 'PLAYING' || state === 'DIALOGUE')) {
       e.preventDefault();
     }
 
     if (state === 'DIALOGUE') {
-      if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyJ') {
+      if (code === 'Space' || code === 'Enter' || code === 'KeyJ') {
         advanceDialogue();
       }
       return;
     }
 
-    if (e.code === 'Escape' || e.code === 'KeyP') {
+    if (code === 'Escape' || code === 'KeyP') {
       if (state === 'PLAYING') {
         clearInputs();
         state = 'PAUSED';
@@ -183,24 +229,25 @@
 
     if (state !== 'PLAYING') return;
 
-    if (!keys[e.code]) {
-      if (e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') {
+    if (!keys[code]) {
+      if (code === 'Space' || code === 'KeyW' || code === 'ArrowUp') {
         jumpJustPressed = true;
       }
-      if (e.code === 'Digit1') world.switchLeader(0);
-      if (e.code === 'Digit2') world.switchLeader(1);
-      if (e.code === 'Digit3') world.switchLeader(2);
-      if (e.code === 'KeyQ') world.switchLeader((world.activeIdx + 1) % 3);
-      if (e.code === 'KeyJ' || e.code === 'KeyZ') world.triggerPrimaryAction();
-      if (e.code === 'KeyK' || e.code === 'KeyX') world.triggerAssistQiuqiu();
-      if (e.code === 'KeyL' || e.code === 'KeyC') world.triggerAssistLele();
+      if (code === 'Digit1') world.switchLeader(0);
+      if (code === 'Digit2') world.switchLeader(1);
+      if (code === 'Digit3') world.switchLeader(2);
+      if (code === 'KeyQ') world.switchLeader((world.activeIdx + 1) % 3);
+      if (code === 'KeyJ' || code === 'KeyZ') world.triggerPrimaryAction();
+      if (code === 'KeyK' || code === 'KeyX') world.triggerAssistQiuqiu();
+      if (code === 'KeyL' || code === 'KeyC') world.triggerAssistLele();
     }
-    keys[e.code] = true;
+    keys[code] = true;
   });
 
-  window.addEventListener('keyup', e => {
-    keys[e.code] = false;
-  });
+  document.addEventListener('keyup', e => {
+    const code = normalizeKey(e);
+    keys[code] = false;
+  }, true);
 
   window.addEventListener('blur', clearInputs);
   document.addEventListener('visibilitychange', () => {

@@ -208,7 +208,7 @@ window.I18N = {
     const ctrlBody = document.getElementById('controls-body');
     if (ctrlBody) ctrlBody.innerHTML = this.t('controls_html');
 
-    const mapUrl = this.lang === 'zh' ? 'assets/map_tw.jpeg' : 'assets/map_en.jpeg';
+    const mapUrl = this.lang === 'zh' ? 'assets/map_tw.jpeg?v=4' : 'assets/map_en.jpeg?v=4';
     const titleBg = document.getElementById('title-map-bg');
     if (titleBg) titleBg.style.backgroundImage = `url("${mapUrl}")`;
     const introMap = document.getElementById('intro-map-img');
