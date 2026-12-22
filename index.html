@@ -2,7 +2,14 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Pico Hero" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#233329" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/portrait_jonathan.png" />
   <title>皮可小英雄 Pico Hero — 第一章：青草坡</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -17,6 +24,12 @@
       <button id="btn-audio" class="pill-btn" title="Toggle Music & SFX">🔊</button>
       <button id="btn-pause" class="pill-btn hidden" title="Pause">⏸</button>
     </div>
+
+    <!-- Middle-Right Persistent Floating Fullscreen Pill (never blocked by top URL bar or bottom touch buttons) -->
+    <button id="btn-fullscreen" class="fs-float-btn" title="Toggle Fullscreen">
+      <span id="fs-icon">⛶</span>
+      <span id="fs-text" data-i18n="btn_fullscreen">全螢幕</span>
+    </button>
 
     <!-- In-Game HUD -->
     <div id="hud" class="hidden">
@@ -219,6 +232,25 @@
           <button id="btn-retry-cp" class="primary-btn" data-i18n="btn_retry">從紀錄點繼續</button>
           <button id="btn-restart-full" class="secondary-btn" data-i18n="btn_restart">重新開始第一關</button>
         </div>
+      </div>
+    </div>
+
+    <!-- iOS Fullscreen / Add to Home Screen Guide Modal -->
+    <div id="modal-ios-fs" class="overlay-screen hidden">
+      <div class="modal-card compact">
+        <div class="journal-badge">📱</div>
+        <h2 data-i18n="ios_fs_title">iPhone 滿版遊玩方式</h2>
+        <p data-i18n="ios_fs_desc">Safari 瀏覽器不支援直接隱藏網址列。請點選瀏覽器底部的「分享 ↑」按鈕，選擇「加入主畫面」，再從桌面圖示開啟即可享有完全無網址列的滿版遊戲體驗！</p>
+        <button id="btn-close-ios-fs" class="primary-btn" data-i18n="btn_got_it">知道了！</button>
+      </div>
+    </div>
+
+    <!-- Mobile Portrait Orientation Lock Overlay -->
+    <div id="rotate-overlay" aria-live="polite">
+      <div class="rotate-card">
+        <div class="rotate-icon">📱</div>
+        <h2 data-i18n="rotate_title">請將手機橫放</h2>
+        <p data-i18n="rotate_desc">橫向螢幕能提供最完整的青草坡視野與最順手的觸控操作！轉為橫向後將自動開始遊戲。</p>
       </div>
     </div>
 

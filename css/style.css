@@ -22,7 +22,8 @@
 
 html, body {
   width: 100%;
-  height: 100%;
+  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   background: #233329;
   font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Nunito", system-ui, sans-serif;
@@ -30,6 +31,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 
 #game-shell {
@@ -42,6 +44,23 @@ html, body {
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.45), 0 0 0 4px rgba(255, 248, 234, 0.45);
+}
+
+@supports (height: 100dvh) {
+  #game-shell {
+    width: min(100%, calc(100dvh * 16 / 9));
+    height: min(100dvh, calc(100vw * 9 / 16));
+  }
+}
+
+:fullscreen #game-shell,
+:-webkit-full-screen #game-shell {
+  max-width: none;
+  max-height: none;
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  border-radius: 0;
+  box-shadow: none;
 }
 
 #game-canvas {
@@ -102,6 +121,96 @@ html, body {
 .pill-btn:active {
   transform: translateY(2px);
   box-shadow: 0 1px 0 var(--bark);
+}
+
+/* Middle-Right Persistent Floating Fullscreen Pill */
+.fs-float-btn {
+  position: absolute;
+  right: max(10px, env(safe-area-inset-right, 0px));
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 9px;
+  background: rgba(255, 248, 234, 0.84);
+  border: 2px solid var(--bark);
+  border-radius: 999px;
+  color: var(--bark-dark);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25), 0 2px 0 var(--bark);
+  backdrop-filter: blur(4px);
+  transition: transform 0.12s, background 0.15s, opacity 0.15s;
+}
+.fs-float-btn:hover {
+  background: rgba(255, 255, 255, 0.96);
+  transform: translateY(-50%) scale(1.05);
+}
+.fs-float-btn:active {
+  transform: translateY(-50%) scale(0.95);
+}
+#fs-icon {
+  font-size: 17px;
+  line-height: 1;
+}
+
+/* Forced Landscape Overlay on Touch Portrait Devices */
+#rotate-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: radial-gradient(circle at center, #334a39, #1d2b21);
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.rotate-card {
+  max-width: 340px;
+  background: var(--cream);
+  border: 4px solid var(--bark);
+  border-radius: 24px;
+  padding: 28px 24px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 0 0 3px #f0d7a7;
+}
+
+.rotate-icon {
+  font-size: 52px;
+  margin-bottom: 12px;
+  display: inline-block;
+  animation: rotatePhone 2.2s ease-in-out infinite;
+}
+
+@keyframes rotatePhone {
+  0%, 20%   { transform: rotate(0deg); }
+  50%, 75%  { transform: rotate(-90deg); }
+  100%      { transform: rotate(0deg); }
+}
+
+.rotate-card h2 {
+  font-size: 22px;
+  margin-bottom: 10px;
+  color: var(--bark-dark);
+}
+
+.rotate-card p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #634831;
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+  #rotate-overlay {
+    display: flex;
+  }
 }
 
 /* HUD */

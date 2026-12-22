@@ -207,10 +207,73 @@
     if (document.hidden) clearInputs();
   });
 
+  // Fullscreen floating pill button (middle-right)
+  const elBtnFs = document.getElementById('btn-fullscreen');
+  const elFsIcon = document.getElementById('fs-icon');
+  const elFsText = document.getElementById('fs-text');
+  const elModalIosFs = document.getElementById('modal-ios-fs');
+
+  function isFullscreenActive() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  function isStandalonePWA() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  }
+
+  function refreshFullscreenBtn() {
+    if (!elBtnFs) return;
+    if (isStandalonePWA()) {
+      elBtnFs.classList.add('hidden');
+      return;
+    }
+    const active = isFullscreenActive();
+    elFsIcon.textContent = active ? '✕' : '⛶';
+    elFsText.textContent = window.I18N.t(active ? 'btn_exit_fs' : 'btn_fullscreen');
+  }
+
+  if (elBtnFs) {
+    elBtnFs.addEventListener('click', () => {
+      window.AudioEngine.unlock();
+      const docEl = document.documentElement;
+      const reqFs = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+      const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
+
+      if (isFullscreenActive()) {
+        if (exitFs) exitFs.call(document).catch(() => {});
+      } else if (reqFs) {
+        Promise.resolve(reqFs.call(docEl))
+          .then(() => {
+            if (screen.orientation && screen.orientation.lock) {
+              screen.orientation.lock('landscape').catch(() => {});
+            }
+          })
+          .catch(() => {
+            if (elModalIosFs) elModalIosFs.classList.remove('hidden');
+          });
+      } else {
+        // iOS Safari fallback: show Add to Home Screen guide
+        if (elModalIosFs) elModalIosFs.classList.remove('hidden');
+      }
+    });
+  }
+
+  const elCloseIosFs = document.getElementById('btn-close-ios-fs');
+  if (elCloseIosFs && elModalIosFs) {
+    elCloseIosFs.addEventListener('click', () => elModalIosFs.classList.add('hidden'));
+  }
+
+  document.addEventListener('fullscreenchange', refreshFullscreenBtn);
+  document.addEventListener('webkitfullscreenchange', refreshFullscreenBtn);
+
+  // Clear inputs if device rotates to portrait
+  window.addEventListener('orientationchange', clearInputs);
+
   // UI Button Bindings
   document.getElementById('btn-lang').addEventListener('click', () => {
     window.I18N.toggle();
     refreshAudioIcon();
+    refreshFullscreenBtn();
     if (state === 'DIALOGUE' && dlgSceneKey) {
       const lang = window.I18N.lang;
       const newQueue = (window.I18N.dialogues[dlgSceneKey] && window.I18N.dialogues[dlgSceneKey][lang]) || [];
@@ -407,6 +470,7 @@
 
   window.AudioEngine.playMusic('title');
   refreshAudioIcon();
+  refreshFullscreenBtn();
 
   function unlockFirstGesture(e) {
     const wasSuspended = window.AudioEngine.isSuspended();

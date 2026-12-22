@@ -1,0 +1,17 @@
+{
+  "name": "皮可小英雄 Pico Hero",
+  "short_name": "Pico Hero",
+  "description": "露珠大陸 2D 橫向捲軸冒險遊戲 — 第一章：青草坡",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#233329",
+  "theme_color": "#5a3e28",
+  "icons": [
+    {
+      "src": "assets/portrait_jonathan.png",
+      "sizes": "256x256",
+      "type": "image/png"
+    }
+  ]
+}
