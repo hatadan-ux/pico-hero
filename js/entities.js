@@ -92,8 +92,8 @@ window.GameEntities = (function () {
       };
       this.afterimages = [];
 
-      this.hp = 100;
-      this.maxHp = 100;
+      this.hp = 500;
+      this.maxHp = 500;
       this.bond = fromCheckpoint ? this.bond : 0;
       this.dewCount = fromCheckpoint ? this.dewCount : 0;
       this.crystalCount = fromCheckpoint ? this.crystalCount : 0;
@@ -278,7 +278,7 @@ window.GameEntities = (function () {
         p.shieldTimer = 2.3;
         p.shieldPoseTimer = 1.35;
         p.squashX = 1.35; p.squashY = 0.68;
-        this.healParty(12);
+        this.healParty(35);
         this.calmNearbyEnemies(p.x + p.w / 2, p.y + p.h / 2, 150);
         this.spawnParticles(p.x + p.w / 2, p.y + p.h / 2, 22, '#d6f8ff', 150, 7, -70);
         window.AudioEngine.sfx.hotspring();
@@ -302,7 +302,7 @@ window.GameEntities = (function () {
       if (this.activeIdx === 1) {
         p.shieldPoseTimer = 1.35;
       }
-      this.healParty(10);
+      this.healParty(30);
       this.calmNearbyEnemies(p.x + p.w / 2, p.y + p.h / 2, 165);
       // Visual pop on Qiuqiu companion
       const qComp = this.companions.find(c => c.charIdx === 1);
@@ -683,7 +683,7 @@ window.GameEntities = (function () {
       for (const s of this.level.springs) {
         if (p.x + p.w > s.x && p.x < s.x + s.w && Math.abs((p.y + p.h) - this.level.groundY) < 18) {
           if (this.springHealCooldown <= 0 && this.hp < this.maxHp) {
-            this.healParty(this.activeIdx === 1 ? 18 : 10);
+            this.healParty(this.activeIdx === 1 ? 65 : 40);
             this.springHealCooldown = 1.2;
             this.showToast(window.I18N.t('toast_spring_heal'), 2.2);
             window.AudioEngine.sfx.hotspring();
@@ -702,7 +702,7 @@ window.GameEntities = (function () {
       // Checkpoint
       if (!this.checkpointReached && p.x >= this.level.checkpoint.x - 20) {
         this.checkpointReached = true;
-        this.healParty(40);
+        this.healParty(120);
         this.showToast(window.I18N.t('toast_checkpoint'), 2.8);
         this.spawnParticles(this.level.checkpoint.x, this.level.checkpoint.y - 50, 26, '#ffe57f', 200, 6, 90);
         window.AudioEngine.sfx.checkpoint();

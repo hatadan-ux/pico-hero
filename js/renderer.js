@@ -40,7 +40,12 @@ window.GameRenderer = (function () {
     spinking_0: 'assets/sprites/spinking_0.png',
     spinking_1: 'assets/sprites/spinking_1.png',
     spinking_2: 'assets/sprites/spinking_2.png',
-    spinking_3: 'assets/sprites/spinking_3.png'
+    spinking_3: 'assets/sprites/spinking_3.png',
+    // Stage 3 Beyblade-style enemy tops (4 color variants)
+    bey_0: 'assets/sprites/bey_0.png',
+    bey_1: 'assets/sprites/bey_1.png',
+    bey_2: 'assets/sprites/bey_2.png',
+    bey_3: 'assets/sprites/bey_3.png'
   };
 
   function loadAssets(onReady) {
@@ -122,9 +127,9 @@ window.GameRenderer = (function () {
     // 8. Purified Forest Critters
     for (const c of world.critters) drawCritter(ctx, c);
 
-    // 9. Jam Monsters
+    // 9. Jam Monsters (Stage 2 = cute yellow chicks, Stage 3 = Beyblade-style battling tops!)
     for (const e of world.enemies) {
-      if (e.alive) drawEnemy(ctx, e, time);
+      if (e.alive) drawEnemy(ctx, e, time, world.level.theme);
     }
 
     // 10. Boss (Giant Bubble Slime King)
@@ -586,38 +591,167 @@ window.GameRenderer = (function () {
     ctx.restore();
   }
 
-  function drawEnemy(ctx, e, time) {
-    if (e.type === 'top') {
-      // Spinning Mini Battling-Top Slime!
+  function drawEnemy(ctx, e, time, theme = 'slope') {
+    if (theme === 'orchard' || theme === true) {
+      // Adorable fluffy yellow orchard chick enemy!
+      ctx.save();
+      const cx = e.x + e.w / 2;
+      const cy = e.y + e.h;
+      ctx.translate(cx, cy);
+      const facing = e.vx >= 0 ? 1 : -1;
+      const sq = 1 + Math.sin(e.anim * 1.1) * 0.07;
+      const shakeX = e.stunTimer > 0 ? Math.sin(time * 45) * 4 : 0;
+      ctx.translate(shakeX, 0);
+      ctx.scale(facing * sq, 2 - sq);
+
+      // Cute little orange feet
+      const step = Math.sin(e.anim * 1.4) * 3;
+      ctx.strokeStyle = '#d96b1c';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-7, -4); ctx.lineTo(-9 + step, 1);
+      ctx.moveTo(7, -4);  ctx.lineTo(9 - step, 1);
+      ctx.stroke();
+
+      // Fluffy round yellow body
+      const bodyGrad = ctx.createRadialGradient(-5, -e.h * 0.62, 4, 0, -e.h * 0.48, e.w * 0.6);
+      if (e.hurtFlash > 0) {
+        bodyGrad.addColorStop(0, '#ffffff');
+        bodyGrad.addColorStop(1, '#fff6b8');
+      } else {
+        bodyGrad.addColorStop(0, '#fff27a');
+        bodyGrad.addColorStop(0.65, '#ffd83b');
+        bodyGrad.addColorStop(1, '#f0a822');
+      }
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, -e.h * 0.48, e.w * 0.48, e.h * 0.46, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#6e4719';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Fluffy head feather tuft
+      ctx.fillStyle = '#ffe047';
+      ctx.beginPath();
+      ctx.moveTo(-4, -e.h * 0.9);
+      ctx.quadraticCurveTo(-2, -e.h * 1.12, 4, -e.h * 0.95);
+      ctx.quadraticCurveTo(8, -e.h * 1.08, 9, -e.h * 0.88);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Flapping wing (flaps faster for flying chicks!)
+      const wingFlap = e.type === 'floater'
+        ? Math.sin(time * 22 + e.id) * 0.65
+        : Math.sin(e.anim * 1.5) * 0.22;
+      ctx.save();
+      ctx.translate(-4, -e.h * 0.46);
+      ctx.rotate(wingFlap);
+      ctx.fillStyle = '#ffcb2e';
+      ctx.beginPath();
+      ctx.ellipse(-4, 2, 11, 7, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Little orange beak facing forward
+      ctx.fillStyle = '#ff7d26';
+      ctx.beginPath();
+      ctx.moveTo(e.w * 0.42, -e.h * 0.56);
+      ctx.lineTo(e.w * 0.64, -e.h * 0.48);
+      ctx.lineTo(e.w * 0.42, -e.h * 0.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#7a3b10';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Rosy cheek
+      ctx.fillStyle = 'rgba(255, 118, 102, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(e.w * 0.2, -e.h * 0.42, 4.5, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Expressive eyes
+      ctx.fillStyle = '#2d1c12';
+      if (e.stunTimer > 0) {
+        ctx.font = 'bold 18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('><', e.w * 0.18, -e.h * 0.52);
+      } else {
+        ctx.beginPath();
+        ctx.arc(e.w * 0.22, -e.h * 0.58, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(e.w * 0.24, -e.h * 0.61, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (theme === 'port' || e.type === 'top') {
+      // Beyblade-style metallic battling top enemy (4 distinct color variants!)
+      const variant = e.id % 4;
+      const img = images[`bey_${variant}`];
+      const auraColors = [
+        'rgba(78, 198, 255, 0.85)',  // Cobalt Blue
+        'rgba(255, 112, 67, 0.85)',  // Fiery Red-Orange
+        'rgba(255, 224, 72, 0.88)',  // Electric Yellow
+        'rgba(82, 240, 178, 0.85)'   // Emerald-Purple
+      ];
       ctx.save();
       const cx = e.x + e.w / 2;
       const cy = e.y + e.h / 2;
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(30, 42, 34, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(cx, e.y + e.h + 2, 24, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.translate(cx, cy);
-      if (e.stunTimer > 0) ctx.rotate(Math.sin(time * 20) * 0.35);
-      // Spin wind ring
-      if (e.stunTimer <= 0) {
-        ctx.strokeStyle = 'rgba(94, 242, 168, 0.75)';
-        ctx.lineWidth = 3;
+
+      if (e.stunTimer > 0) {
+        // Dizzy tipped-over wobble when stunned!
+        ctx.rotate(Math.sin(time * 22) * 0.42);
+      } else {
+        // High-speed spinning energy vortex ring & fast precession wobble!
+        ctx.strokeStyle = auraColors[variant];
+        ctx.lineWidth = 3.5;
         ctx.beginPath();
-        ctx.ellipse(0, 4, 26, 9, 0, time * 14, time * 14 + Math.PI * 1.4);
+        ctx.ellipse(0, 6, 32, 10, 0, time * 18, time * 18 + Math.PI * 1.45);
         ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 28, 8, 0, -time * 22, -time * 22 + Math.PI * 1.15);
+        ctx.stroke();
+
+        ctx.rotate(Math.sin(time * 26 + e.id) * 0.14);
+        // Subtle horizontal spin shimmer
+        const spinSquash = 0.94 + Math.abs(Math.sin(time * 24 + e.id)) * 0.12;
+        ctx.scale(spinSquash, 1);
       }
-      // Cone base (metal tip)
-      ctx.fillStyle = '#e0a538';
-      ctx.beginPath();
-      ctx.moveTo(-14, 4); ctx.lineTo(14, 4); ctx.lineTo(0, 20);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = '#5a3a1e'; ctx.lineWidth = 2; ctx.stroke();
-      // Emerald gear body
-      ctx.fillStyle = e.hurtFlash > 0 ? '#fff' : '#3ad98b';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 22, 12, 0, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ffe066';
-      ctx.beginPath();
-      ctx.arc(0, -3, 6, 0, Math.PI * 2);
-      ctx.fill();
+
+      if (e.hurtFlash > 0) {
+        ctx.filter = 'brightness(1.85)';
+      }
+
+      if (img && img.complete && img.naturalWidth > 0) {
+        const targetH = 52;
+        const targetW = targetH * (img.naturalWidth / img.naturalHeight);
+        ctx.drawImage(img, -targetW / 2, -targetH / 2 + 2, targetW, targetH);
+      } else {
+        ctx.fillStyle = '#3ad98b';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 22, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
       return;
     }
