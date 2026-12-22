@@ -106,6 +106,22 @@ window.GameEntities = (function () {
       this.assistQiuqiuMaxCd = 4.0;
       this.assistLeleMaxCd = 3.2;
 
+      // Stage 4 Saitama "Serious Punch" Ultimate (strictly 3 uses per run!)
+      if (window.SaitamaVideo) window.SaitamaVideo.stop();
+      if (window.AudioEngine && window.AudioEngine.setMusicIntensity) window.AudioEngine.setMusicIntensity(0);
+      this.shipMusicSwitched = false;
+      if (!fromCheckpoint) {
+        this.saitamaUsesLeft = this.level.saitamaUses || 0;
+      }
+      this.saitamaAnim = {
+        active: false,
+        timer: 0,
+        duration: 5.05,
+        impacted: false,
+        pendingBossVictory: false,
+        callbacks: null
+      };
+
       // Companion visual followers
       this.companions = [
         { charIdx: 1, x: startPos.x - 52, y: startPos.y + 12, facing: 1, bob: 0, activeFX: 0 },
@@ -130,16 +146,18 @@ window.GameEntities = (function () {
         x: e.x,
         y: e.y,
         baseY: e.y,
-        w: e.type === 'slime' ? 46 : 40,
-        h: e.type === 'slime' ? 40 : 38,
-        vx: e.type === 'hopper' ? 90 : 70,
+        w: e.type === 'gorilla' ? 58 : (e.type === 'crablante' ? 54 : (e.type === 'kombu' ? 48 : (e.type === 'slime' ? 46 : 40))),
+        h: e.type === 'gorilla' ? 60 : (e.type === 'kombu' ? 54 : (e.type === 'crablante' ? 50 : (e.type === 'slime' ? 40 : 38))),
+        vx: e.type === 'crablante' ? 115 : (e.type === 'hopper' ? 90 : (e.type === 'gorilla' ? 75 : 70)),
         vy: 0,
         minX: e.minX,
         maxX: e.maxX,
-        hp: e.type === 'slime' ? 36 : 24,
-        maxHp: e.type === 'slime' ? 36 : 24,
+        hp: e.type === 'gorilla' ? 64 : (e.type === 'crablante' ? 44 : (e.type === 'kombu' ? 42 : (e.type === 'slime' ? 36 : 24))),
+        maxHp: e.type === 'gorilla' ? 64 : (e.type === 'crablante' ? 44 : (e.type === 'kombu' ? 42 : (e.type === 'slime' ? 36 : 24))),
         shootTimer: 1.6 + Math.random() * 1.5,
         hopTimer: 0.8 + Math.random() * 1.0,
+        attackTimer: 0,
+        slamTimer: 0,
         stunTimer: 0,
         hurtFlash: 0,
         alive: true,
@@ -149,22 +167,32 @@ window.GameEntities = (function () {
       // Boss state
       const isKiki = this.level.bossType === 'kiki';
       const isSpinKing = this.level.bossType === 'spinking';
+      const isBoros = this.level.bossType === 'boros';
       this.bossStarted = false;
       this.bossDefeated = false;
       this.boss = {
-        type: isSpinKing ? 'spinking' : (isKiki ? 'kiki' : 'slime'),
+        type: isBoros ? 'boros' : (isSpinKing ? 'spinking' : (isKiki ? 'kiki' : 'slime')),
         x: this.level.bossSpawn.x,
         y: this.level.bossSpawn.y,
-        w: isSpinKing ? 118 : (isKiki ? 116 : 112),
-        h: isSpinKing ? 106 : (isKiki ? 104 : 98),
-        vx: isSpinKing ? -135 : (isKiki ? -125 : -95),
+        w: isBoros ? 124 : (isSpinKing ? 118 : (isKiki ? 116 : 112)),
+        h: isBoros ? 136 : (isSpinKing ? 106 : (isKiki ? 104 : 98)),
+        vx: isBoros ? -140 : (isSpinKing ? -135 : (isKiki ? -125 : -95)),
         vy: 0,
-        hp: isSpinKing ? 340 : (isKiki ? 300 : 260),
-        maxHp: isSpinKing ? 340 : (isKiki ? 300 : 260),
+        hp: isBoros ? 480 : (isSpinKing ? 340 : (isKiki ? 300 : 260)),
+        maxHp: isBoros ? 480 : (isSpinKing ? 340 : (isKiki ? 300 : 260)),
         spinGauge: isSpinKing ? 100 : 0,
         maxSpin: 100,
         spinDashTimer: 0,
         wobbleTimer: 0,
+        // Boros 3-phase fields
+        armorBroken: false,
+        meteorBurst: false,
+        armorShatterTimer: 0,
+        armorShards: [],
+        borosAfterimages: [],
+        beamChargeTimer: 0,
+        beamFireTimer: 0,
+        meteorDashTimer: 0,
         state: 'idle',
         timer: 1.2,
         spitTimer: 0,
@@ -335,6 +363,52 @@ window.GameEntities = (function () {
       window.AudioEngine.sfx.chiliDash();
     }
 
+    // Stage 4 Ultimate: Summon Saitama for "Serious Punch" (5.0s MP4 green-screen video overlay, 3 uses total!)
+    triggerSaitamaUltimate(callbacks) {
+      if (this.saitamaUsesLeft <= 0 || this.saitamaAnim.active) return false;
+      this.saitamaUsesLeft--;
+      this.saitamaAnim = {
+        active: true,
+        timer: 0,
+        duration: 5.05,
+        impacted: false,
+        pendingBossVictory: false,
+        callbacks: callbacks || null
+      };
+      this.enemyShots = [];
+      if (window.SaitamaVideo) window.SaitamaVideo.start();
+      return true;
+    }
+
+    executeSaitamaImpact() {
+      this.shakeTimer = 0.85;
+      this.enemyShots = [];
+
+      // 1. Instantly clear ALL living regular monsters on screen!
+      let cleared = 0;
+      for (const e of this.enemies) {
+        if (!e.alive) continue;
+        if (e.x + e.w >= this.cameraX - 120 && e.x <= this.cameraX + 1400) {
+          this.purifyEnemy(e);
+          cleared++;
+        }
+      }
+
+      // 2. If Boss is active, ONE SINGLE SERIOUS PUNCH EMPTIES ITS ENTIRE HP BAR!
+      if (this.bossStarted && this.boss.alive) {
+        this.boss.hp = 0;
+        this.boss.beamChargeTimer = 0;
+        this.boss.beamFireTimer = 0;
+        this.boss.hurtFlash = 0.6;
+        this.spawnParticles(this.boss.x + this.boss.w / 2, this.boss.y + this.boss.h / 2, 70, '#ffffff', 380, 10, 40);
+        this.spawnParticles(this.boss.x + this.boss.w / 2, this.boss.y + this.boss.h / 2, 50, '#ff5947', 340, 8, 60);
+        // Defer victory dialogue until the 5s Serious Punch shockwave finishes cleanly!
+        this.saitamaAnim.pendingBossVictory = true;
+      } else if (cleared > 0) {
+        this.showToast(window.I18N.t('toast_saitama_clear'), 2.4);
+      }
+    }
+
     spawnChiliCloud(x, y, dir) {
       this.projectiles.push({
         kind: 'chili',
@@ -404,7 +478,10 @@ window.GameEntities = (function () {
       const cy = e.y + e.h / 2;
       this.spawnParticles(cx, cy, 24, '#7ee8ff', 210, 6, 120);
       this.spawnParticles(cx, cy, 12, '#fff099', 150, 5, -60);
-      this.addFloatText(cx, cy - 20, window.I18N.t('toast_purified'), '#a8ffcf');
+      const purifyMsg = e.type === 'gorilla'
+        ? (window.I18N.lang === 'zh' ? '我去賣章魚燒…' : 'Off to sell takoyaki...')
+        : window.I18N.t('toast_purified');
+      this.addFloatText(cx, cy - 20, purifyMsg, '#a8ffcf');
       window.AudioEngine.sfx.purify();
 
       // Transform into a happy forest critter hopping away!
@@ -421,6 +498,34 @@ window.GameEntities = (function () {
     }
 
     update(dt, input, callbacks) {
+      // Freeze world dramatically during Full-Screen Saitama "Serious Punch" 5.0s MP4 Video Overlay!
+      if (this.saitamaAnim && this.saitamaAnim.active) {
+        if (callbacks) this.saitamaAnim.callbacks = callbacks;
+        this.saitamaAnim.timer += dt;
+        const vidTime = window.SaitamaVideo ? window.SaitamaVideo.getCurrentTime() : -1;
+        const effTime = vidTime > 0 ? Math.max(this.saitamaAnim.timer, vidTime) : this.saitamaAnim.timer;
+        if (this.shakeTimer > 0) this.shakeTimer -= dt;
+
+        // Trigger massive Serious Punch impact at 3.00s (exact moment the blazing shockwave erupts!)
+        if (!this.saitamaAnim.impacted && effTime >= 3.0) {
+          this.saitamaAnim.impacted = true;
+          window.AudioEngine.sfx.seriousPunch();
+          this.executeSaitamaImpact();
+        }
+
+        const vidEnded = window.SaitamaVideo && window.SaitamaVideo.isEnded();
+        if (vidEnded || this.saitamaAnim.timer >= this.saitamaAnim.duration) {
+          if (window.SaitamaVideo) window.SaitamaVideo.stop();
+          const shouldWinBoss = this.saitamaAnim.pendingBossVictory;
+          const savedCallbacks = this.saitamaAnim.callbacks;
+          this.saitamaAnim.active = false;
+          if (shouldWinBoss && this.boss.alive) {
+            this.onBossDefeated(savedCallbacks);
+          }
+        }
+        return;
+      }
+
       this.elapsed += dt;
       const p = this.player;
       const spec = HERO_SPECS[this.activeIdx];
@@ -679,6 +784,30 @@ window.GameEntities = (function () {
         }
       }
 
+      // Stage 4 Anti-Gravity Tractor Beams!
+      if (this.level.gravityBeams) {
+        for (const gb of this.level.gravityBeams) {
+          if (rectOverlap(p, gb)) {
+            p.vy = Math.max(-440, p.vy - 2550 * dt);
+            p.onGround = false;
+            p.jumpsLeft = spec.maxJumps;
+            if (Math.random() < 0.35) {
+              this.particles.push({
+                x: p.x + Math.random() * p.w,
+                y: p.y + p.h,
+                vx: (Math.random() - 0.5) * 30,
+                vy: -120 - Math.random() * 80,
+                size: 4 + Math.random() * 3,
+                color: 'rgba(195, 130, 255, 0.85)',
+                life: 0.4,
+                maxLife: 0.4,
+                gravity: -40
+              });
+            }
+          }
+        }
+      }
+
       // Warm Spring Puddle healing
       for (const s of this.level.springs) {
         if (p.x + p.w > s.x && p.x < s.x + s.w && Math.abs((p.y + p.h) - this.level.groundY) < 18) {
@@ -876,6 +1005,8 @@ window.GameEntities = (function () {
         if (!e.alive) continue;
         e.anim += dt * 6;
         if (e.hurtFlash > 0) e.hurtFlash -= dt;
+        if (e.attackTimer > 0) e.attackTimer -= dt;
+        if (e.slamTimer > 0) e.slamTimer -= dt;
         if (e.stunTimer > 0) {
           e.stunTimer -= dt;
           continue;
@@ -922,6 +1053,76 @@ window.GameEntities = (function () {
           e.x += e.vx * 1.9 * dt;
           if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
           if (e.x + e.w > e.maxX) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
+        } else if (e.type === 'crablante') {
+          // Tiger-level Crablante: fast aggressive sideways scuttle + giant claw lunge snap!
+          const distP = Math.abs(p.x - e.x);
+          if (e.attackTimer <= 0 && distP < 230) {
+            e.shootTimer -= dt;
+            if (e.shootTimer <= 0) {
+              e.attackTimer = 0.55;
+              e.shootTimer = 1.65;
+              e.vx = (p.x < e.x ? -1 : 1) * 145;
+              this.spawnParticles(e.x + e.w / 2, e.y + 18, 6, '#ff6b57', 110, 4, 40);
+            }
+          }
+          const lungeBoost = e.attackTimer > 0 ? 1.85 : 1.35;
+          e.x += e.vx * lungeBoost * dt;
+          if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+          if (e.x + e.w > e.maxX) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
+        } else if (e.type === 'kombu') {
+          // Tiger-level Kombu Infinity: patrols & lashes articulated kelp whips!
+          e.x += e.vx * dt;
+          if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+          if (e.x + e.w > e.maxX) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
+          e.shootTimer -= dt;
+          if (e.shootTimer <= 0 && Math.abs(p.x - e.x) < 520) {
+            e.shootTimer = 2.1 + Math.random() * 0.7;
+            e.attackTimer = 0.55;
+            const dir = p.x < e.x ? -1 : 1;
+            this.enemyShots.push({
+              kind: 'kelp',
+              x: e.x + e.w / 2 + dir * 20,
+              y: e.y + 18,
+              vx: dir * 330,
+              vy: -30,
+              r: 12,
+              life: 2.0
+            });
+          }
+        } else if (e.type === 'gorilla') {
+          // Tiger-level Armored Gorilla: jetpack leap, heavy ground slam, & forearm plasma cannon!
+          e.x += e.vx * dt;
+          if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+          if (e.x + e.w > e.maxX) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
+          e.hopTimer -= dt;
+          if (e.hopTimer <= 0 && e.y >= e.baseY) {
+            e.vy = -435;
+            e.hopTimer = 1.85 + Math.random() * 0.65;
+            if (Math.abs(p.x - e.x) < 540) {
+              e.attackTimer = 0.48;
+              const dir = p.x < e.x ? -1 : 1;
+              this.enemyShots.push({
+                kind: 'plasma',
+                x: e.x + e.w / 2 + dir * 24,
+                y: e.y + 22,
+                vx: dir * 290,
+                vy: -75,
+                r: 12,
+                life: 2.2
+              });
+            }
+          }
+          const wasAirborne = e.y < e.baseY - 4;
+          e.vy += 1100 * dt;
+          e.y += e.vy * dt;
+          if (e.y > e.baseY) {
+            e.y = e.baseY;
+            e.vy = 0;
+            if (wasAirborne) {
+              e.slamTimer = 0.42;
+              this.spawnParticles(e.x + e.w / 2, e.y + e.h, 10, '#a8b8cc', 140, 5, 160);
+            }
+          }
         }
 
         // Player vs Enemy collision
@@ -944,9 +1145,18 @@ window.GameEntities = (function () {
         }
       }
 
+      // Stage 4 Dynamic Zone Music: Whispering Woods -> Dark Matter Starship Sci-Fi Electro!
+      if (this.level.theme === 'starship' && !this.bossStarted && !this.shipMusicSwitched && p.x >= 2480) {
+        this.shipMusicSwitched = true;
+        if (window.AudioEngine && window.AudioEngine.playMusic) {
+          window.AudioEngine.playMusic('stage4_ship');
+        }
+      }
+
       // Boss Trigger
       if (!this.bossStarted && !this.bossDefeated && p.x >= this.level.bossTriggerX) {
         this.bossStarted = true;
+        if (window.AudioEngine && window.AudioEngine.setMusicIntensity) window.AudioEngine.setMusicIntensity(0);
         if (callbacks && callbacks.onBossTrigger) callbacks.onBossTrigger();
       }
 
@@ -1032,6 +1242,117 @@ window.GameEntities = (function () {
       if (b.hurtFlash > 0) b.hurtFlash -= dt;
       if (b.spitTimer > 0) b.spitTimer -= dt;
       if (b.spinDashTimer > 0) b.spinDashTimer -= dt;
+      if (b.meteorDashTimer > 0) b.meteorDashTimer -= dt;
+
+      // Boros 3-Phase transitions, armor shards, dash afterimages & Collapsing Star Roaring Cannon!
+      if (b.type === 'boros') {
+        if (b.armorShatterTimer > 0) b.armorShatterTimer -= dt;
+
+        // Update flying shattered white-gold armor shards!
+        for (let i = b.armorShards.length - 1; i >= 0; i--) {
+          const sh = b.armorShards[i];
+          sh.life -= dt;
+          sh.x += sh.vx * dt;
+          sh.y += sh.vy * dt;
+          sh.vy += 760 * dt;
+          sh.rot += sh.vrot * dt;
+          if (sh.life <= 0) b.armorShards.splice(i, 1);
+        }
+
+        // Update Boros Meteoric Burst afterimages!
+        for (let i = b.borosAfterimages.length - 1; i >= 0; i--) {
+          b.borosAfterimages[i].life -= dt;
+          if (b.borosAfterimages[i].life <= 0) b.borosAfterimages.splice(i, 1);
+        }
+        if (b.meteorDashTimer > 0 && Math.random() < 0.65) {
+          b.borosAfterimages.push({
+            x: b.x, y: b.y, facing: b.facing,
+            meteorBurst: b.meteorBurst, armorBroken: b.armorBroken,
+            life: 0.28, maxLife: 0.28
+          });
+        }
+
+        if (!b.armorBroken && b.hp <= b.maxHp * 0.7) {
+          b.armorBroken = true;
+          b.armorShatterTimer = 0.9;
+          b.stunTimer = 0.85;
+          this.shakeTimer = 0.55;
+          // Explode 16 spinning white & gold Energy-Sealing Armor plates outward!
+          for (let k = 0; k < 16; k++) {
+            const ang = (k / 16) * Math.PI * 2 + (Math.random() - 0.5) * 0.3;
+            const spd = 210 + Math.random() * 260;
+            b.armorShards.push({
+              x: b.x + b.w / 2 + (Math.random() - 0.5) * 34,
+              y: b.y + b.h * 0.45 + (Math.random() - 0.5) * 44,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 190,
+              w: 14 + Math.random() * 14,
+              h: 9 + Math.random() * 10,
+              rot: Math.random() * Math.PI * 2,
+              vrot: (Math.random() - 0.5) * 16,
+              gold: k % 3 === 0,
+              life: 1.4,
+              maxLife: 1.4
+            });
+          }
+          this.spawnParticles(b.x + b.w / 2, b.y + b.h / 2, 34, '#eef6ff', 300, 8, 200);
+          this.spawnParticles(b.x + b.w / 2, b.y + b.h / 2, 26, '#6be0ff', 260, 6, 40);
+          this.addFloatText(b.x + b.w / 2, b.y - 42, window.I18N.t('toast_armor_break'), '#9ef2ff');
+          window.AudioEngine.sfx.armorBreak();
+        }
+        if (!b.meteorBurst && b.hp <= b.maxHp * 0.5) {
+          b.meteorBurst = true;
+          this.shakeTimer = 0.5;
+          this.spawnParticles(b.x + b.w / 2, b.y + b.h / 2, 42, '#ff6be0', 290, 8, -40);
+          this.spawnParticles(b.x + b.w / 2, b.y + b.h / 2, 24, '#ffffff', 250, 6, -60);
+          this.addFloatText(b.x + b.w / 2, b.y - 42, window.I18N.t('toast_meteor_burst'), '#ff9ef5');
+          window.AudioEngine.sfx.beamCharge();
+        }
+
+        // Collapsing Star Roaring Cannon Charge -> Fire!
+        if (b.beamChargeTimer > 0) {
+          b.beamChargeTimer -= dt;
+          b.facing = p.x < b.x ? -1 : 1;
+          // Pull converging cosmic energy sparks into Boros's chest core!
+          if (Math.random() < 0.75) {
+            const ang = Math.random() * Math.PI * 2;
+            const dist = 110 + Math.random() * 80;
+            const tx = b.x + b.w / 2 + b.facing * 26;
+            const ty = b.y + b.h * 0.45;
+            this.particles.push({
+              x: tx + Math.cos(ang) * dist,
+              y: ty + Math.sin(ang) * dist,
+              vx: -Math.cos(ang) * 320,
+              vy: -Math.sin(ang) * 320,
+              size: 4 + Math.random() * 4,
+              color: Math.random() > 0.45 ? '#ff5ee6' : '#7ef2ff',
+              life: 0.32,
+              maxLife: 0.32,
+              gravity: 0
+            });
+          }
+          if (b.beamChargeTimer <= 0) {
+            b.beamFireTimer = 1.15;
+            this.shakeTimer = 0.65;
+            window.AudioEngine.sfx.armorBreak();
+          }
+          return;
+        }
+        if (b.beamFireTimer > 0) {
+          b.beamFireTimer -= dt;
+          // Beam hitbox sweeps across the lower half of the bridge!
+          const beamBox = {
+            x: b.facing < 0 ? this.level.bossArenaLeft : b.x + b.w,
+            y: b.y + 24,
+            w: 1300,
+            h: 82
+          };
+          if (rectOverlap(p, beamBox)) {
+            this.damageParty(26, b.facing);
+          }
+          return;
+        }
+      }
 
       if (b.wobbleTimer > 0) {
         b.wobbleTimer -= dt;
@@ -1054,11 +1375,17 @@ window.GameEntities = (function () {
       }
 
       const phase2 = b.hp < b.maxHp * 0.5;
+      // Dynamic Boss Phase 2 Music Intensity Boost (faster tempo, extra drums / double-kick & octave harmony!)
+      if ((phase2 || (b.type === 'boros' && b.armorBroken)) && window.AudioEngine && window.AudioEngine.setMusicIntensity) {
+        window.AudioEngine.setMusicIntensity(1);
+      }
       b.facing = p.x < b.x ? -1 : 1;
       b.timer -= dt;
 
-      // Patrol / Hop / Spin Dash
-      const moveSpeedScale = (b.type === 'spinking' && b.spinDashTimer > 0) ? 2.4 : 1.0;
+      // Patrol / Hop / Spin Dash / Meteoric Burst Dash
+      const moveSpeedScale = (b.type === 'spinking' && b.spinDashTimer > 0)
+        ? 2.4
+        : ((b.type === 'boros' && b.meteorDashTimer > 0) ? 2.6 : 1.0);
       b.x += b.vx * moveSpeedScale * dt;
       if (b.x < this.level.bossArenaLeft + 30) { b.x = this.level.bossArenaLeft + 30; b.vx = Math.abs(b.vx); }
       if (b.x + b.w > this.level.bossArenaRight - 30) { b.x = this.level.bossArenaRight - 30 - b.w; b.vx = -Math.abs(b.vx); }
@@ -1072,7 +1399,40 @@ window.GameEntities = (function () {
 
       if (b.timer <= 0) {
         const roll = Math.random();
-        if (b.type === 'spinking') {
+        if (b.type === 'boros') {
+          if (b.hp <= b.maxHp * 0.38 && roll < 0.38) {
+            // Phase 3 Ultimate: Collapsing Star Roaring Cannon!
+            b.beamChargeTimer = 1.5;
+            this.addFloatText(b.x + b.w / 2, b.y - 36, window.I18N.t('toast_roaring_cannon'), '#ff85f2');
+            window.AudioEngine.sfx.beamCharge();
+            b.timer = 2.6;
+          } else if (roll < 0.65) {
+            // Energy Blast / Plasma Barrage
+            b.spitTimer = 0.55;
+            const count = b.meteorBurst ? 3 : 2;
+            for (let k = 0; k < count; k++) {
+              this.enemyShots.push({
+                kind: 'plasma',
+                x: b.x + (b.facing < 0 ? 10 : b.w - 10),
+                y: b.y + 44,
+                vx: b.facing * (310 + k * 95),
+                vy: -140 - k * 45,
+                r: 15,
+                life: 2.6
+              });
+            }
+            window.AudioEngine.sfx.beamCharge();
+            b.timer = b.meteorBurst ? 1.4 : 1.9;
+          } else {
+            // High-speed Meteoric Burst Dash!
+            b.meteorDashTimer = 0.95;
+            b.vx = b.facing * (b.meteorBurst ? 210 : 165);
+            b.vy = -340;
+            this.spawnParticles(b.x + b.w / 2, b.y + b.h / 2, 18, b.meteorBurst ? '#ff6be0' : '#6be0ff', 220, 6, 40);
+            window.AudioEngine.sfx.spinLaunch();
+            b.timer = b.meteorBurst ? 1.35 : 1.85;
+          }
+        } else if (b.type === 'spinking') {
           if (roll < 0.55) {
             // High-speed Battling Top Spin Dash!
             b.spinDashTimer = 1.25;
@@ -1183,6 +1543,7 @@ window.GameEntities = (function () {
     }
 
     onBossDefeated(callbacks) {
+      if (window.AudioEngine && window.AudioEngine.setMusicIntensity) window.AudioEngine.setMusicIntensity(0);
       const b = this.boss;
       b.alive = false;
       this.bossDefeated = true;
@@ -1195,10 +1556,11 @@ window.GameEntities = (function () {
       const cy = b.y + b.h / 2;
       const isKiki = b.type === 'kiki';
       const isSpinKing = b.type === 'spinking';
-      this.spawnParticles(cx, cy, 48, isSpinKing ? '#5ef2a8' : (isKiki ? '#ffbe55' : '#62dcff'), 280, 8, 90);
+      const isBoros = b.type === 'boros';
+      this.spawnParticles(cx, cy, 48, isBoros ? '#c87aff' : (isSpinKing ? '#5ef2a8' : (isKiki ? '#ffbe55' : '#62dcff')), 280, 8, 90);
       this.spawnParticles(cx, cy, 32, '#ffe97f', 220, 7, -40);
-      this.addFloatText(cx, cy - 30, window.I18N.t(isSpinKing ? 'toast_burst' : (isKiki ? 'toast_meow_choo' : 'toast_achoo')), '#ffe57f');
-      if (isSpinKing) window.AudioEngine.sfx.burstFinish();
+      this.addFloatText(cx, cy - 30, window.I18N.t(isBoros ? 'toast_boros_defeat' : (isSpinKing ? 'toast_burst' : (isKiki ? 'toast_meow_choo' : 'toast_achoo'))), '#ffe57f');
+      if (isSpinKing || isBoros) window.AudioEngine.sfx.burstFinish();
       else window.AudioEngine.sfx.sneeze();
       setTimeout(() => window.AudioEngine.sfx.crystal(), 260);
 

@@ -105,16 +105,18 @@
     const pin1 = document.getElementById('map-pin-slope');
     const pin2 = document.getElementById('map-pin-orchard');
     const pin3 = document.getElementById('map-pin-port');
+    const pin4 = document.getElementById('map-pin-starship');
     if (pin1) pin1.classList.toggle('selected', stageNum === 1);
     if (pin2) pin2.classList.toggle('selected', stageNum === 2);
     if (pin3) pin3.classList.toggle('selected', stageNum === 3);
+    if (pin4) pin4.classList.toggle('selected', stageNum === 4);
 
     const titleEl = document.getElementById('map-intro-title');
     const descEl = document.getElementById('map-intro-desc');
     const btnEl = document.getElementById('btn-enter-stage');
-    const tKey = stageNum === 3 ? 'map3_intro_title' : (stageNum === 2 ? 'map2_intro_title' : 'map_intro_title');
-    const dKey = stageNum === 3 ? 'map3_intro_desc' : (stageNum === 2 ? 'map2_intro_desc' : 'map_intro_desc');
-    const bKey = stageNum === 3 ? 'btn_enter_stage3' : (stageNum === 2 ? 'btn_enter_stage2' : 'btn_enter_stage');
+    const tKey = stageNum === 4 ? 'map4_intro_title' : (stageNum === 3 ? 'map3_intro_title' : (stageNum === 2 ? 'map2_intro_title' : 'map_intro_title'));
+    const dKey = stageNum === 4 ? 'map4_intro_desc' : (stageNum === 3 ? 'map3_intro_desc' : (stageNum === 2 ? 'map2_intro_desc' : 'map_intro_desc'));
+    const bKey = stageNum === 4 ? 'btn_enter_stage4' : (stageNum === 3 ? 'btn_enter_stage3' : (stageNum === 2 ? 'btn_enter_stage2' : 'btn_enter_stage'));
     if (titleEl) titleEl.textContent = window.I18N.t(tKey);
     if (descEl) descEl.textContent = window.I18N.t(dKey);
     if (btnEl) btnEl.textContent = window.I18N.t(bKey);
@@ -122,20 +124,20 @@
 
   function startStage(stageNum) {
     currentStage = stageNum;
-    const levelData = stageNum === 3 ? window.LEVEL3 : (stageNum === 2 ? window.LEVEL2 : window.LEVEL1);
+    const levelData = stageNum === 4 ? window.LEVEL4 : (stageNum === 3 ? window.LEVEL3 : (stageNum === 2 ? window.LEVEL2 : window.LEVEL1));
     world.setLevel(levelData);
     window.AudioEngine.playMusic(levelData.musicTrack || 'stage1');
 
     const stageBanner = document.getElementById('hud-stage-name');
     if (stageBanner) {
-      stageBanner.textContent = window.I18N.t(stageNum === 3 ? 'stage3_short' : (stageNum === 2 ? 'stage2_short' : 'stage1_short'));
+      stageBanner.textContent = window.I18N.t(stageNum === 4 ? 'stage4_short' : (stageNum === 3 ? 'stage3_short' : (stageNum === 2 ? 'stage2_short' : 'stage1_short')));
     }
     const bossNameEl = document.getElementById('boss-name');
     if (bossNameEl) {
-      bossNameEl.textContent = window.I18N.t(stageNum === 3 ? 'boss3_name' : (stageNum === 2 ? 'boss2_name' : 'boss_name'));
+      bossNameEl.textContent = window.I18N.t(stageNum === 4 ? 'boss4_name' : (stageNum === 3 ? 'boss3_name' : (stageNum === 2 ? 'boss2_name' : 'boss_name')));
     }
 
-    const introKey = stageNum === 3 ? 'intro3' : (stageNum === 2 ? 'intro2' : 'intro');
+    const introKey = stageNum === 4 ? 'intro4' : (stageNum === 3 ? 'intro3' : (stageNum === 2 ? 'intro2' : 'intro'));
     startDialogue(introKey, () => {
       state = 'PLAYING';
       setScreenVisibility();
@@ -170,6 +172,22 @@
     document.getElementById('cd-qiuqiu').style.height = `${qPct}%`;
     document.getElementById('cd-lele').style.height = `${lPct}%`;
 
+    // Stage 4 Saitama "Serious Punch" button visibility & remaining count (3 uses max)
+    const saitamaBtn = document.getElementById('hud-assist-saitama');
+    const touchSaitama = document.getElementById('touch-saitama');
+    const saitamaCount = document.getElementById('saitama-count');
+    const hasSaitama = currentStage === 4;
+    if (saitamaBtn) {
+      saitamaBtn.classList.toggle('hidden', !hasSaitama);
+      saitamaBtn.disabled = world.saitamaUsesLeft <= 0 || world.saitamaAnim.active;
+    }
+    if (touchSaitama) {
+      touchSaitama.classList.toggle('hidden', !hasSaitama || world.saitamaUsesLeft <= 0);
+    }
+    if (saitamaCount) {
+      saitamaCount.textContent = `${world.saitamaUsesLeft}/3`;
+    }
+
     // Boss HP bar
     if (world.bossStarted && world.boss.alive) {
       elBossBar.classList.remove('hidden');
@@ -188,20 +206,21 @@
     document.getElementById('v-purified').textContent = world.purifiedCount;
     document.getElementById('v-time').textContent = `${mins}:${secs}`;
 
+    const isStage4 = currentStage === 4;
     const isStage3 = currentStage === 3;
     const isStage2 = currentStage === 2;
     const badgeEl = document.getElementById('victory-badge');
-    if (badgeEl) badgeEl.textContent = isStage3 ? '🍃' : (isStage2 ? '🐱' : '🐾');
+    if (badgeEl) badgeEl.textContent = isStage4 ? '⭐' : (isStage3 ? '🍃' : (isStage2 ? '🐱' : '🐾'));
     const pillEl = document.getElementById('victory-pill');
-    if (pillEl) pillEl.textContent = window.I18N.t(isStage3 ? 'victory3_pill' : (isStage2 ? 'victory2_pill' : 'victory_pill'));
+    if (pillEl) pillEl.textContent = window.I18N.t(isStage4 ? 'victory4_pill' : (isStage3 ? 'victory3_pill' : (isStage2 ? 'victory2_pill' : 'victory_pill')));
     const titleEl = document.getElementById('victory-title');
-    if (titleEl) titleEl.textContent = window.I18N.t(isStage3 ? 'victory3_title' : (isStage2 ? 'victory2_title' : 'victory_title'));
+    if (titleEl) titleEl.textContent = window.I18N.t(isStage4 ? 'victory4_title' : (isStage3 ? 'victory3_title' : (isStage2 ? 'victory2_title' : 'victory_title')));
     const storyEl = document.getElementById('victory-story');
-    if (storyEl) storyEl.textContent = window.I18N.t(isStage3 ? 'victory3_story' : (isStage2 ? 'victory2_story' : 'victory_story'));
+    if (storyEl) storyEl.textContent = window.I18N.t(isStage4 ? 'victory4_story' : (isStage3 ? 'victory3_story' : (isStage2 ? 'victory2_story' : 'victory_story')));
     const nextBtn = document.getElementById('btn-next-stage');
     if (nextBtn) {
-      nextBtn.classList.toggle('hidden', isStage3);
-      nextBtn.textContent = window.I18N.t(isStage2 ? 'btn_next_stage3' : 'btn_next_stage');
+      nextBtn.classList.toggle('hidden', isStage4);
+      nextBtn.textContent = window.I18N.t(isStage3 ? 'btn_next_stage4' : (isStage2 ? 'btn_next_stage3' : 'btn_next_stage'));
     }
 
     const score = world.crystalCount * 20 + world.purifiedCount * 8 + world.dewCount;
@@ -216,18 +235,18 @@
     37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown',
     49: 'Digit1', 50: 'Digit2', 51: 'Digit3',
     65: 'KeyA', 67: 'KeyC', 68: 'KeyD', 74: 'KeyJ', 75: 'KeyK',
-    76: 'KeyL', 80: 'KeyP', 81: 'KeyQ', 87: 'KeyW', 88: 'KeyX', 90: 'KeyZ'
+    76: 'KeyL', 80: 'KeyP', 81: 'KeyQ', 85: 'KeyU', 87: 'KeyW', 88: 'KeyX', 90: 'KeyZ'
   };
   const KEYCHAR_MAP = {
     ' ': 'Space', 'enter': 'Enter', 'escape': 'Escape',
     'arrowleft': 'ArrowLeft', 'arrowup': 'ArrowUp', 'arrowright': 'ArrowRight', 'arrowdown': 'ArrowDown',
     '1': 'Digit1', '2': 'Digit2', '3': 'Digit3',
     'a': 'KeyA', 'c': 'KeyC', 'd': 'KeyD', 'j': 'KeyJ', 'k': 'KeyK',
-    'l': 'KeyL', 'p': 'KeyP', 'q': 'KeyQ', 'w': 'KeyW', 'x': 'KeyX', 'z': 'KeyZ'
+    'l': 'KeyL', 'p': 'KeyP', 'q': 'KeyQ', 'u': 'KeyU', 'w': 'KeyW', 'x': 'KeyX', 'z': 'KeyZ'
   };
   const GAME_KEYS = new Set([
     'Space', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown',
-    'KeyA', 'KeyD', 'KeyW', 'KeyJ', 'KeyK', 'KeyL', 'KeyQ', 'KeyZ', 'KeyX', 'KeyC',
+    'KeyA', 'KeyD', 'KeyW', 'KeyJ', 'KeyK', 'KeyL', 'KeyQ', 'KeyU', 'KeyZ', 'KeyX', 'KeyC',
     'Digit1', 'Digit2', 'Digit3'
   ]);
 
@@ -294,6 +313,7 @@
       if (code === 'KeyJ' || code === 'KeyZ') world.triggerPrimaryAction();
       if (code === 'KeyK' || code === 'KeyX') world.triggerAssistQiuqiu();
       if (code === 'KeyL' || code === 'KeyC') world.triggerAssistLele();
+      if (code === 'KeyU' && currentStage === 4) world.triggerSaitamaUltimate();
     }
     keys[code] = true;
   });
@@ -374,7 +394,7 @@
     refreshFullscreenBtn();
     selectMapStage(selectedMapStage);
     const bossNameEl = document.getElementById('boss-name');
-    if (bossNameEl) bossNameEl.textContent = window.I18N.t(currentStage === 3 ? 'boss3_name' : (currentStage === 2 ? 'boss2_name' : 'boss_name'));
+    if (bossNameEl) bossNameEl.textContent = window.I18N.t(currentStage === 4 ? 'boss4_name' : (currentStage === 3 ? 'boss3_name' : (currentStage === 2 ? 'boss2_name' : 'boss_name')));
     if (state === 'DIALOGUE' && dlgSceneKey) {
       const lang = window.I18N.lang;
       const newQueue = (window.I18N.dialogues[dlgSceneKey] && window.I18N.dialogues[dlgSceneKey][lang]) || [];
@@ -414,6 +434,7 @@
   document.getElementById('map-pin-slope').addEventListener('click', () => selectMapStage(1));
   document.getElementById('map-pin-orchard').addEventListener('click', () => selectMapStage(2));
   document.getElementById('map-pin-port').addEventListener('click', () => selectMapStage(3));
+  document.getElementById('map-pin-starship').addEventListener('click', () => selectMapStage(4));
 
   document.getElementById('btn-controls').addEventListener('click', () => {
     elControls.classList.remove('hidden');
@@ -427,7 +448,7 @@
   });
 
   document.getElementById('btn-next-stage').addEventListener('click', () => {
-    const nextStage = currentStage === 1 ? 2 : 3;
+    const nextStage = Math.min(4, currentStage + 1);
     selectedMapStage = nextStage;
     startStage(nextStage);
   });
@@ -482,6 +503,12 @@
   document.getElementById('hud-assist-lele').addEventListener('click', () => {
     if (state === 'PLAYING') world.triggerAssistLele();
   });
+  const elSaitamaHud = document.getElementById('hud-assist-saitama');
+  if (elSaitamaHud) {
+    elSaitamaHud.addEventListener('click', () => {
+      if (state === 'PLAYING' && currentStage === 4) world.triggerSaitamaUltimate();
+    });
+  }
 
   // Touch Virtual Controls
   document.querySelectorAll('#touch-controls .t-btn').forEach(btn => {
@@ -495,6 +522,7 @@
       else if (code === 'KeyJ') world.triggerPrimaryAction();
       else if (code === 'KeyK') world.triggerAssistQiuqiu();
       else if (code === 'KeyL') world.triggerAssistLele();
+      else if (code === 'KeyU' && currentStage === 4) world.triggerSaitamaUltimate();
       else keys[code] = true;
     };
     const up = e => {
@@ -539,14 +567,14 @@
       world.update(dt, input, {
         onBossTrigger: () => {
           window.AudioEngine.playMusic(world.level.bossTrack || 'boss');
-          const bDlg = currentStage === 3 ? 'boss3_intro' : (currentStage === 2 ? 'boss2_intro' : 'boss_intro');
+          const bDlg = currentStage === 4 ? 'boss4_intro' : (currentStage === 3 ? 'boss3_intro' : (currentStage === 2 ? 'boss2_intro' : 'boss_intro'));
           startDialogue(bDlg, () => {
             state = 'PLAYING';
             setScreenVisibility();
           });
         },
         onBossDefeated: () => {
-          const vDlg = currentStage === 3 ? 'victory3' : (currentStage === 2 ? 'victory2' : 'victory');
+          const vDlg = currentStage === 4 ? 'victory4' : (currentStage === 3 ? 'victory3' : (currentStage === 2 ? 'victory2' : 'victory'));
           startDialogue(vDlg, () => {
             showVictoryScreen();
           });

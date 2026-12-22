@@ -18,7 +18,7 @@
     }
   </script>
   <title>皮可小英雄 Pico Hero — 露珠大陸大冒險</title>
-  <link rel="stylesheet" href="css/style.css?v=9" />
+  <link rel="stylesheet" href="css/style.css?v=19" />
 </head>
 <body>
   <div id="game-shell">
@@ -104,6 +104,11 @@
             <span class="assist-label" data-i18n="skill_lele">辣椒粉衝</span>
             <div class="cd-overlay" id="cd-lele"></div>
           </button>
+          <button class="assist-btn saitama-btn hidden" id="hud-assist-saitama" title="U">
+            <span class="assist-key">U</span>
+            <span class="assist-icon">👊</span>
+            <span class="assist-label"><span data-i18n="skill_saitama">認真一拳</span> <strong id="saitama-count">3</strong></span>
+          </button>
         </div>
       </div>
     </div>
@@ -166,16 +171,20 @@
         <div class="map-frame">
           <img id="intro-map-img" src="assets/map_tw.jpeg?v=4" alt="Dewdrop Continent" />
           <button class="map-pin selected" id="map-pin-slope" data-stage="1" type="button">
-            <span class="pin-pulse"></span>
+            <span class="pin-pulse">1</span>
             <span class="pin-label" data-i18n="pin_slope">★ 第一章：青草坡</span>
           </button>
           <button class="map-pin" id="map-pin-orchard" data-stage="2" type="button">
-            <span class="pin-pulse orchard"></span>
+            <span class="pin-pulse orchard">2</span>
             <span class="pin-label" data-i18n="pin_orchard">★ 第二章：迷霧果園</span>
           </button>
           <button class="map-pin" id="map-pin-port" data-stage="3" type="button">
-            <span class="pin-pulse port"></span>
+            <span class="pin-pulse port">3</span>
             <span class="pin-label" data-i18n="pin_port">★ 第三章：發條港</span>
+          </button>
+          <button class="map-pin" id="map-pin-starship" data-stage="4" type="button">
+            <span class="pin-pulse starship">4</span>
+            <span class="pin-label" data-i18n="pin_starship">★ 第四章：暗黑物質星艦</span>
           </button>
         </div>
         <div class="map-caption">
@@ -280,19 +289,22 @@
         <button class="t-btn t-small" data-key="KeyQ">⇄</button>
         <button class="t-btn t-small" data-key="KeyK">♨️</button>
         <button class="t-btn t-small" data-key="KeyL">🌶️</button>
+        <button class="t-btn t-small t-saitama hidden" id="touch-saitama" data-key="KeyU">👊</button>
         <button class="t-btn t-action" data-key="KeyJ">★</button>
         <button class="t-btn t-jump" data-key="Space">▲</button>
       </div>
     </div>
   </div>
 
-  <script src="js/i18n.js?v=12"></script>
-  <script src="js/audio.js?v=12"></script>
-  <script src="js/level1.js?v=12"></script>
-  <script src="js/level2.js?v=12"></script>
-  <script src="js/level3.js?v=12"></script>
-  <script src="js/entities.js?v=12"></script>
-  <script src="js/renderer.js?v=12"></script>
-  <script src="js/main.js?v=12"></script>
+  <script src="js/i18n.js?v=19"></script>
+  <script src="js/audio.js?v=19"></script>
+  <script src="js/saitama_video.js?v=19"></script>
+  <script src="js/level1.js?v=19"></script>
+  <script src="js/level2.js?v=19"></script>
+  <script src="js/level3.js?v=19"></script>
+  <script src="js/level4.js?v=19"></script>
+  <script src="js/entities.js?v=19"></script>
+  <script src="js/renderer.js?v=19"></script>
+  <script src="js/main.js?v=19"></script>
 </body>
 </html>

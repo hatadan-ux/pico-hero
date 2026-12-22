@@ -8,16 +8,18 @@ window.I18N = {
       game_subtitle: 'Pico Hero: 會噴辣椒粉的毛球',
       orientation_title: '請旋轉裝置',
       orientation_message: '本遊戲固定以 16:9 橫向顯示。請將手機轉為橫向以繼續。',
-      title_chapter: '第一～三章 · 露珠大陸',
-      title_tagline: '小小身軀，大大勇氣！與 Jonathan、球球、樂樂一起橫越青草坡、迷霧果園與發條港吧！',
+      title_chapter: '第一～四章 · 露珠大陸',
+      title_tagline: '小小身軀，大大勇氣！橫越青草坡、迷霧果園、發條港，直闖暗黑物質星艦迎戰波羅斯！',
       btn_start: '開始冒險',
       btn_controls: '操作說明',
       btn_got_it: '知道了！',
       btn_enter_stage: '前往青草坡 →',
       btn_enter_stage2: '前往迷霧果園 →',
       btn_enter_stage3: '前往發條港 →',
+      btn_enter_stage4: '前往暗黑物質星艦 →',
       btn_next_stage: '前往第二關：迷霧果園 →',
       btn_next_stage3: '前往第三關：發條港 →',
+      btn_next_stage4: '前往第四關：暗黑物質星艦 →',
       btn_skip: '略過對白',
       btn_resume: '繼續冒險',
       btn_restart: '重新開始本關',
@@ -42,12 +44,15 @@ window.I18N = {
       stage1_short: '第一章：青草坡',
       stage2_short: '第二章：迷霧果園',
       stage3_short: '第三章：發條港',
+      stage4_short: '第四章：暗黑物質星艦',
       skill_qiuqiu: '溫泉結界',
       skill_lele: '辣椒粉衝',
+      skill_saitama: '認真一拳',
 
       boss_name: '巨大泡泡史萊姆王',
       boss2_name: '貪吃橘貓老大 KiKi',
       boss3_name: '鐵甲旋風王（陀螺穿山甲）',
+      boss4_name: '宇宙霸王・波羅斯',
       boss_hint: '提示：按 K 或切換球球擋下攻擊並回血，按 L 或切換樂樂噴辣椒粉讓牠打噴嚏！',
 
       map_intro_title: '露珠大陸 · 青草坡',
@@ -56,9 +61,12 @@ window.I18N = {
       map2_intro_desc: '濃霧籠罩的果園裡果實頻頻失蹤！聽說一隻偷吃過量果醬果實的橘毛貓老大「KiKi」正在樹林深處大鬧，快搭上移動木梯去淨化牠吧！',
       map3_intro_title: '露珠大陸 · 蒸汽谷鎮＆發條港',
       map3_intro_desc: '發條港的「靈露戰鬥陀螺大賽」因高壓濁化燃料失控！暴走的【鐵甲旋風王】正在巨型齒輪競技盤中瘋狂旋轉——3、2、1，迴旋出發！',
+      map4_intro_title: '低語森林 · 暗黑物質星艦',
+      map4_intro_desc: '遮天蔽日的外星戰艦降臨低語森林上空！突破蟹爪蘭蒂、無限昆布與盔甲大猩猩三大虎級怪人，直闖艦橋迎戰宇宙霸王【波羅斯】！（本關可使用 3 次呼叫埼玉「認真一拳」大招！）',
       pin_slope: '★ 第一章：青草坡',
       pin_orchard: '★ 第二章：迷霧果園',
       pin_port: '★ 第三章：發條港',
+      pin_starship: '★ 第四章：暗黑物質星艦',
 
       dlg_continue: '按空白鍵 / Enter 或點擊繼續 ▼',
       pause_title: '冒險暫停中',
@@ -73,6 +81,9 @@ window.I18N = {
       victory3_pill: '第三章通關！《冒險手帳》進階銀葉徽章',
       victory3_title: '銀葉徽章閃耀！Burst 爆裂淨化成功！',
       victory3_story: '鐵甲旋風王在「咔鏘—阿啾！」中爆裂解體變回害羞小穿山甲，留下【翡翠疾風果醬結晶】！老船長送上了前往「低語森林」的星光列車通行證！',
+      victory4_pill: '第四章通關！《冒險手帳》進階金星徽章',
+      victory4_title: '金星徽章閃耀！「這場架……真是一場硬仗！」',
+      victory4_story: '宇宙霸王波羅斯暢快大笑著留下了璀璨的【星辰紫晶果醬結晶】並帥氣駕船躍遷離去！《冒險手帳》正式進階為閃亮的「金星徽章」！',
       v_dew: '收集靈露',
       v_crystal: '果醬結晶',
       v_purified: '淨化魔物',
@@ -101,6 +112,12 @@ window.I18N = {
       toast_wobble: '軸心搖晃！快放辣椒粉爆裂！',
       toast_burst: 'BURST 爆裂淨化！！',
       toast_crystal: '獲得果醬結晶！',
+      toast_saitama_hint: '按下 U 或點擊「認真一拳」按鈕，可呼叫埼玉老師發動滿屏必殺（整關限用 3 次）！',
+      toast_saitama_clear: '必殺・認真系列：認真一拳！！',
+      toast_armor_break: '⚡ 波羅斯的「封印裝甲」粉碎了！',
+      toast_meteor_burst: '🔥 警告！波羅斯啟動「流星爆發」！',
+      toast_roaring_cannon: '⚠️ 危險！崩星咆哮砲蓄力中！快跳上空中平台躲避！',
+      toast_boros_defeat: '🌟 波羅斯認輸了！「這場架……真是一場硬仗！」',
     },
 
     en: {
@@ -108,16 +125,18 @@ window.I18N = {
       game_subtitle: 'Dewdrop Continent Adventure',
       orientation_title: 'Rotate Your Device',
       orientation_message: 'This game is fixed in landscape 16:9. Turn your phone sideways to continue.',
-      title_chapter: 'Chapters 1–3 · Dewdrop Continent',
-      title_tagline: 'Tiny paws, huge courage! Join Jonathan, Qiuqiu & Lele across Greengrass Slope, Misty Orchard & Clockwork Port!',
+      title_chapter: 'Chapters 1–4 · Dewdrop Continent',
+      title_tagline: 'Tiny paws, huge courage! Join Jonathan, Qiuqiu & Lele across Greengrass Slope, Misty Orchard, Clockwork Port & Dark Matter Starship!',
       btn_start: 'Start Adventure',
       btn_controls: 'Controls',
       btn_got_it: 'Got It!',
       btn_enter_stage: 'Enter Greengrass Slope →',
       btn_enter_stage2: 'Enter Misty Orchard →',
       btn_enter_stage3: 'Enter Clockwork Port →',
+      btn_enter_stage4: 'Board Dark Matter Starship →',
       btn_next_stage: 'Next: Stage 2 Misty Orchard →',
       btn_next_stage3: 'Next: Stage 3 Clockwork Port →',
+      btn_next_stage4: 'Next: Stage 4 Dark Matter Starship →',
       btn_skip: 'Skip',
       btn_resume: 'Resume',
       btn_restart: 'Restart Stage',
@@ -142,12 +161,15 @@ window.I18N = {
       stage1_short: 'Ch.1: Greengrass Slope',
       stage2_short: 'Ch.2: Misty Orchard',
       stage3_short: 'Ch.3: Clockwork Port',
+      stage4_short: 'Ch.4: Dark Matter Starship',
       skill_qiuqiu: 'Hot Spring',
       skill_lele: 'Chili Dash',
+      skill_saitama: 'Serious Punch',
 
       boss_name: 'Giant Bubble Slime King',
       boss2_name: 'Giant Tabby Boss KiKi',
       boss3_name: 'Spin-King Pangolin',
+      boss4_name: 'Universe Dominator Boros',
       boss_hint: 'Tip: Press K (or Qiuqiu) to block & heal, press L (or Lele) for Chili Powder sneeze stun!',
 
       map_intro_title: 'Dewdrop Continent · Greengrass Slope',
@@ -156,9 +178,12 @@ window.I18N = {
       map2_intro_desc: 'Thick mist covers the orchard and ripe fruits keep vanishing! Rumor says a greedy orange tabby cat named KiKi grew huge after eating murky-dew fruits. Ride the wooden lifts to purify her!',
       map3_intro_title: 'Dewdrop Continent · Clockwork Port',
       map3_intro_desc: 'The Clockwork Port Battling-Top Cup went haywire! Spin-King Pangolin is whirling wildly inside the giant Gear Stadium—3, 2, 1, GO SHOOT!',
+      map4_intro_title: 'Whispering Woods · Dark Matter Starship',
+      map4_intro_desc: 'A colossal alien starship hovers above Whispering Woods! Break through Tiger-level monsters Crablante, Kombu Infinity & Armored Gorilla to face Boros—and summon Saitama’s Serious Punch up to 3 times!',
       pin_slope: '★ Ch.1: Greengrass Slope',
       pin_orchard: '★ Ch.2: Misty Orchard',
       pin_port: '★ Ch.3: Clockwork Port',
+      pin_starship: '★ Ch.4: Dark Matter Starship',
 
       dlg_continue: 'Press Space / Enter or Click to continue ▼',
       pause_title: 'Adventure Paused',
@@ -173,6 +198,9 @@ window.I18N = {
       victory3_pill: 'Stage 3 Clear! Silver Leaf Badge Unlocked',
       victory3_title: 'Silver Leaf Shines! BURST FINISH!',
       victory3_story: 'Spin-King Pangolin bursts free of its wild gears and returns to a shy little pangolin, leaving the Emerald Gale Jam Crystal and a Starlight Railway pass to Whispering Woods!',
+      victory4_pill: 'Stage 4 Clear! Gold Star Badge Unlocked',
+      victory4_title: 'Gold Star Shines! "A Truly Hard-Fought Battle!"',
+      victory4_story: 'Boros laughs with pure satisfaction, tosses the radiant Starlight Amethyst Jam Crystal to Jonathan, and warps back into the cosmos! Your Adventure Journal upgraded to the Gold Star Badge!',
       v_dew: 'Dew Collected',
       v_crystal: 'Jam Crystals',
       v_purified: 'Purified',
@@ -200,6 +228,12 @@ window.I18N = {
       toast_spin_down: 'Spin Speed Dropped!',
       toast_wobble: 'Axis Wobbling! BURST NOW!',
       toast_burst: 'BURST FINISH!!',
+      toast_saitama_hint: 'Press U or tap the red fist button to summon Saitama’s Serious Punch (3 uses max)!',
+      toast_saitama_clear: '👊 SERIOUS PUNCH! All Tiger-level monsters cleared!',
+      toast_armor_break: 'SEALING ARMOR SHATTERED!!',
+      toast_meteor_burst: '⚡ METEORIC BURST!!',
+      toast_roaring_cannon: '⚠️ COLLAPSING STAR ROARING CANNON! Take cover!',
+      toast_boros_defeat: 'A truly hard-fought battle!!',
       toast_crystal: 'Found a Jam Crystal!',
     }
   },
@@ -319,6 +353,40 @@ window.I18N = {
         { speaker: 'Lele', portrait: 'assets/portrait_lele.png', text: 'CLANG—BURST FINISH!! All the overloaded gears popped right off! Underneath it’s just a shy little pangolin!' },
         { speaker: 'Qiuqiu', portrait: 'assets/portrait_qiuqiu.png', text: 'The fastest spinner isn’t always the steadiest... Keeping a calm center is what lets you keep spinning.' },
         { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: 'We got the Emerald Gale Jam Crystal—and our Adventure Journal upgraded to the Silver Leaf Badge! Next stop: Whispering Woods!' }
+      ]
+    },
+    intro4: {
+      zh: [
+        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: '天啊！低語森林上空竟然懸浮著一艘超巨大的外星戰艦！而且森林裡還跑出了蟹爪蘭蒂、無限昆布和盔甲大猩猩等「虎級怪人」！' },
+        { speaker: '樂樂', portrait: 'assets/portrait_lele.png', text: '吱吱！別怕！剛才那個提著特價超市袋子的光頭英雄「埼玉」拿了我的大榛果，送了我們 3 張【認真一拳呼叫券】！' },
+        { speaker: '球球', portrait: 'assets/portrait_qiuqiu.png', text: '按 U 或點擊紅金拳頭按鈕就能呼叫埼玉使出「認真一拳」喔（整關限用 3 次，連大魔王也能一拳清空血條！）。走吧，搭反重力光束衝上戰艦！' }
+      ],
+      en: [
+        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: 'Whoa! A colossal alien starship is hovering right above Whispering Woods—and Tiger-level monsters like Crablante, Kombu Infinity, and Armored Gorilla are blocking the path!' },
+        { speaker: 'Lele', portrait: 'assets/portrait_lele.png', text: 'Squeak! Good thing that bald caped hero Saitama loved my hazelnuts and gave us 3 "Serious Punch" call tickets before heading to the supermarket sale!' },
+        { speaker: 'Qiuqiu', portrait: 'assets/portrait_qiuqiu.png', text: 'Press U or tap the red fist button anytime to summon Saitama’s Serious Punch (3 uses max—it even empties the Boss’s entire HP bar in one hit!). Let’s ride the anti-gravity beam!' }
+      ]
+    },
+    boss4_intro: {
+      zh: [
+        { speaker: '波羅斯', portrait: 'assets/portrait_jonathan.png', text: '我是黑暗盜賊團「暗黑物質」首領——全宇宙的霸王波羅斯！跨越二十年星海而來，若連我的「封印裝甲」都打不破，就不配讓我認真！' },
+        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: '好驚人的壓迫感！小心他的封印裝甲、流星爆發和最終奧義「崩星咆哮砲」——我們靠鐵三角默契迎戰，或是直接按 U 呼叫埼玉使出認真一拳吧！' }
+      ],
+      en: [
+        { speaker: 'Boros', portrait: 'assets/portrait_jonathan.png', text: 'I am Boros, leader of the Dark Matter Thieves and dominator of the universe! Break my Energy-Sealing Armor if you dare—show me a battle worth fighting!' },
+        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: 'What overwhelming power! Watch out for his Meteoric Burst and Collapsing Star Roaring Cannon—fight with all our teamwork, or press U to summon Saitama’s Serious Punch!' }
+      ]
+    },
+    victory4: {
+      zh: [
+        { speaker: '波羅斯', portrait: 'assets/portrait_jonathan.png', text: '哈哈哈哈……預言果然沒騙我。這場架……真是一場硬仗！你們這三個小鬼，還有那個光頭英雄，都太強了！' },
+        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: '波羅斯竟然大笑著把【星辰紫晶果醬結晶】拋給我們，還駕著暗黑物質星艦躍遷回宇宙了！' },
+        { speaker: '球球', portrait: 'assets/portrait_qiuqiu.png', text: '太棒了……《冒險手帳》發出耀眼的金光，進階成「金星徽章」囉！大家辛苦了！' }
+      ],
+      en: [
+        { speaker: 'Boros', portrait: 'assets/portrait_jonathan.png', text: 'Hahaha... The prophecy did not lie. This was... a truly hard-fought battle! You three—and that bald hero—are astonishing!' },
+        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: 'He tossed us the Starlight Amethyst Jam Crystal and warped his starship back into space!' },
+        { speaker: 'Qiuqiu', portrait: 'assets/portrait_qiuqiu.png', text: 'Wonderful... Our Adventure Journal just upgraded to the shining Gold Star Badge! Great job everyone!' }
       ]
     }
   },
