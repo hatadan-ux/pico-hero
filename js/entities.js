@@ -1,0 +1,1014 @@
+// Entities, Trio Physics, Partner Assists, Jam Monsters, Boss & Particles
+window.GameEntities = (function () {
+  const GRAVITY = 1520;
+
+  const HERO_SPECS = [
+    {
+      id: 'jonathan',
+      w: 34, h: 78,
+      speed: 290, jump: -600, maxJumps: 1,
+      dmgScale: 1.0,
+      spriteKey: 'jonathan',
+      drawW: 48, drawH: 84
+    },
+    {
+      id: 'qiuqiu',
+      w: 44, h: 66,
+      speed: 225, jump: -525, maxJumps: 1,
+      dmgScale: 0.5, // Sturdy capybara defense
+      spriteKey: 'qiuqiu',
+      drawW: 54, drawH: 72
+    },
+    {
+      id: 'lele',
+      w: 30, h: 42, // Fits cleanly under the 52px hollow log!
+      speed: 355, jump: -585, maxJumps: 2, // Double jump!
+      dmgScale: 1.0,
+      spriteKey: 'lele',
+      drawW: 40, drawH: 48
+    }
+  ];
+
+  function rectOverlap(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  class WorldState {
+    constructor(levelData) {
+      this.level = levelData;
+      this.reset(false);
+    }
+
+    reset(fromCheckpoint = false) {
+      if (this.bossVictoryTimer) {
+        clearTimeout(this.bossVictoryTimer);
+        this.bossVictoryTimer = null;
+      }
+      const startPos = fromCheckpoint && this.checkpointReached
+        ? { x: this.level.checkpoint.x, y: this.level.checkpoint.y - 90 }
+        : { x: this.level.spawn.x, y: this.level.spawn.y };
+
+      this.activeIdx = 0; // 0: Jonathan, 1: Qiuqiu, 2: Lele
+      const spec = HERO_SPECS[0];
+      this.player = {
+        x: startPos.x,
+        y: startPos.y,
+        w: spec.w,
+        h: spec.h,
+        vx: 0,
+        vy: 0,
+        facing: 1,
+        onGround: false,
+        jumpsLeft: spec.maxJumps,
+        invulnTimer: 0,
+        actionTimer: 0,
+        actionCooldown: 0,
+        dashTimer: 0,
+        shieldTimer: 0,
+        shieldPoseTimer: 0,
+        slingshotPoseTimer: 0,
+        animState: 'idle',
+        animTime: 0,
+        idleTimer: 0,
+        spinAngle: 0,
+        doubleJumpSpin: 0,
+        stepDustTimer: 0,
+        squashX: 1,
+        squashY: 1
+      };
+      this.afterimages = [];
+
+      this.hp = 100;
+      this.maxHp = 100;
+      this.bond = fromCheckpoint ? this.bond : 0;
+      this.dewCount = fromCheckpoint ? this.dewCount : 0;
+      this.crystalCount = fromCheckpoint ? this.crystalCount : 0;
+      this.purifiedCount = fromCheckpoint ? this.purifiedCount : 0;
+      this.elapsed = fromCheckpoint ? this.elapsed : 0;
+
+      // Partner assist cooldowns
+      this.assistQiuqiuCd = 0;
+      this.assistLeleCd = 0;
+      this.assistQiuqiuMaxCd = 4.0;
+      this.assistLeleMaxCd = 3.2;
+
+      // Companion visual followers
+      this.companions = [
+        { charIdx: 1, x: startPos.x - 52, y: startPos.y + 12, facing: 1, bob: 0, activeFX: 0 },
+        { charIdx: 2, x: startPos.x - 94, y: startPos.y + 34, facing: 1, bob: 1.5, activeFX: 0 }
+      ];
+
+      this.projectiles = []; // Player slingshot shots & chili clouds
+      this.enemyShots = [];  // Water spheres from slimes / boss
+      this.particles = [];
+      this.floatingTexts = [];
+      this.critters = [];    // Cute purified animals hopping away
+
+      if (!fromCheckpoint) {
+        this.checkpointReached = false;
+        this.dews = this.level.dews.map(d => ({ x: d.x, y: d.y, collected: false, bob: Math.random() * 6 }));
+        this.crystals = this.level.crystals.map(c => ({ x: c.x, y: c.y, id: c.id, collected: false, bob: Math.random() * 6 }));
+      }
+
+      this.enemies = this.level.enemies.map((e, i) => ({
+        id: i,
+        type: e.type,
+        x: e.x,
+        y: e.y,
+        baseY: e.y,
+        w: e.type === 'slime' ? 46 : 40,
+        h: e.type === 'slime' ? 40 : 38,
+        vx: e.type === 'hopper' ? 90 : 70,
+        vy: 0,
+        minX: e.minX,
+        maxX: e.maxX,
+        hp: e.type === 'slime' ? 36 : 24,
+        maxHp: e.type === 'slime' ? 36 : 24,
+        shootTimer: 1.6 + Math.random() * 1.5,
+        hopTimer: 0.8 + Math.random() * 1.0,
+        stunTimer: 0,
+        hurtFlash: 0,
+        alive: true,
+        anim: Math.random() * 6
+      }));
+
+      // Boss state
+      this.bossStarted = false;
+      this.bossDefeated = false;
+      this.boss = {
+        x: this.level.bossSpawn.x,
+        y: this.level.bossSpawn.y,
+        w: 112,
+        h: 98,
+        vx: -95,
+        vy: 0,
+        hp: 260,
+        maxHp: 260,
+        state: 'idle',
+        timer: 1.2,
+        spitTimer: 0,
+        stunTimer: 0,
+        hurtFlash: 0,
+        facing: -1,
+        anim: 0,
+        alive: true
+      };
+
+      this.cameraX = Math.max(0, startPos.x - 320);
+      this.shakeTimer = 0;
+      this.springHealCooldown = 0;
+      this.toastText = '';
+      this.toastTimer = 0;
+      this.shownSigns = {};
+    }
+
+    showToast(text, duration = 2.6) {
+      this.toastText = text;
+      this.toastTimer = duration;
+    }
+
+    addFloatText(x, y, text, color = '#fff5cc') {
+      this.floatingTexts.push({ x, y, text, color, vy: -55, life: 1.05, maxLife: 1.05 });
+    }
+
+    spawnParticles(x, y, count, color, speed = 150, size = 5, gravity = 280) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (0.3 + Math.random() * 0.7) * speed;
+        this.particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 40,
+          size: size * (0.6 + Math.random() * 0.7),
+          color,
+          life: 0.45 + Math.random() * 0.45,
+          maxLife: 0.9,
+          gravity
+        });
+      }
+    }
+
+    // Check if switching to a taller character would collide with a solid ceiling (like the hollow log)
+    canFitHeight(newH) {
+      const p = this.player;
+      const testBox = { x: p.x, y: p.y + p.h - newH, w: p.w, h: newH };
+      for (const plat of this.level.platforms) {
+        if (plat.solid && rectOverlap(testBox, plat)) return false;
+      }
+      return true;
+    }
+
+    switchLeader(targetIdx) {
+      if (targetIdx === this.activeIdx) return false;
+      const newSpec = HERO_SPECS[targetIdx];
+      if (!this.canFitHeight(newSpec.h)) {
+        this.showToast(window.I18N.lang === 'zh'
+          ? '樹洞太窄了，出去之後再切換角色吧！'
+          : 'Too narrow inside the hollow log! Exit first to switch!', 1.8);
+        return false;
+      }
+      const p = this.player;
+      const oldBottom = p.y + p.h;
+      const oldCenterX = p.x + p.w / 2;
+      this.activeIdx = targetIdx;
+      p.w = newSpec.w;
+      p.h = newSpec.h;
+      p.x = oldCenterX - p.w / 2;
+      p.y = oldBottom - p.h;
+      p.jumpsLeft = p.onGround ? newSpec.maxJumps : Math.min(p.jumpsLeft, newSpec.maxJumps);
+      p.squashX = 1.25;
+      p.squashY = 0.78;
+
+      // Update companion indices
+      const others = [0, 1, 2].filter(i => i !== targetIdx);
+      this.companions[0].charIdx = others[0];
+      this.companions[1].charIdx = others[1];
+
+      this.spawnParticles(p.x + p.w / 2, p.y + p.h / 2, 12, '#ffe48a', 140, 5, 60);
+      window.AudioEngine.sfx.switchChar();
+      return true;
+    }
+
+    triggerPrimaryAction() {
+      const p = this.player;
+      if (p.actionCooldown > 0) return;
+
+      if (this.activeIdx === 0) {
+        // Jonathan: Rapid Slingshot
+        p.actionCooldown = 0.26;
+        p.actionTimer = 0.26;
+        p.slingshotPoseTimer = 0.34;
+        p.squashX = 1.22; p.squashY = 0.85;
+        this.projectiles.push({
+          kind: 'pebble',
+          x: p.x + (p.facing > 0 ? p.w + 8 : -14),
+          y: p.y + p.h * 0.42,
+          vx: p.facing * 640,
+          vy: -55,
+          r: 7,
+          dmg: 14,
+          life: 1.0
+        });
+        this.spawnParticles(p.x + p.w / 2 + p.facing * 22, p.y + p.h * 0.42, 7, '#ffd87a', 110, 4, 80);
+        window.AudioEngine.sfx.slingshot();
+      } else if (this.activeIdx === 1) {
+        // Qiuqiu: Hot Spring Barrier (不動如山 + 溫泉結界)
+        p.actionCooldown = 2.6;
+        p.shieldTimer = 2.3;
+        p.shieldPoseTimer = 1.35;
+        p.squashX = 1.35; p.squashY = 0.68;
+        this.healParty(12);
+        this.calmNearbyEnemies(p.x + p.w / 2, p.y + p.h / 2, 150);
+        this.spawnParticles(p.x + p.w / 2, p.y + p.h / 2, 22, '#d6f8ff', 150, 7, -70);
+        window.AudioEngine.sfx.hotspring();
+      } else if (this.activeIdx === 2) {
+        // Lele: Gale Chili-Powder Dash (迴旋疾風衝 + 噴嚏辣椒粉)
+        p.actionCooldown = 1.15;
+        p.dashTimer = 0.34;
+        p.vx = p.facing * 680;
+        p.vy = Math.min(p.vy, -75);
+        p.squashX = 1.38; p.squashY = 0.72;
+        this.spawnChiliCloud(p.x + p.w / 2 + p.facing * 26, p.y + p.h * 0.45, p.facing);
+        window.AudioEngine.sfx.chiliDash();
+      }
+    }
+
+    triggerAssistQiuqiu() {
+      if (this.assistQiuqiuCd > 0) return;
+      this.assistQiuqiuCd = this.assistQiuqiuMaxCd;
+      const p = this.player;
+      p.shieldTimer = Math.max(p.shieldTimer, 2.4);
+      if (this.activeIdx === 1) {
+        p.shieldPoseTimer = 1.35;
+      }
+      this.healParty(10);
+      this.calmNearbyEnemies(p.x + p.w / 2, p.y + p.h / 2, 165);
+      // Visual pop on Qiuqiu companion
+      const qComp = this.companions.find(c => c.charIdx === 1);
+      if (qComp) {
+        qComp.x = p.x - p.facing * 24;
+        qComp.y = p.y + p.h - 68;
+        qComp.activeFX = 1.6;
+      }
+      this.spawnParticles(p.x + p.w / 2, p.y + p.h / 2, 24, '#c7f5ff', 160, 7, -80);
+      this.addFloatText(p.x + p.w / 2, p.y - 16, window.I18N.lang === 'zh' ? '♨️ 溫泉結界！' : '♨️ Hot Spring!', '#a8f0ff');
+      window.AudioEngine.sfx.hotspring();
+    }
+
+    triggerAssistLele() {
+      if (this.assistLeleCd > 0) return;
+      this.assistLeleCd = this.assistLeleMaxCd;
+      const p = this.player;
+      if (this.activeIdx === 2) {
+        p.dashTimer = Math.max(p.dashTimer, 0.3);
+        p.vx = p.facing * 640;
+      }
+      const lComp = this.companions.find(c => c.charIdx === 2);
+      if (lComp) {
+        lComp.x = p.x + p.facing * 42;
+        lComp.y = p.y + p.h - 46;
+        lComp.activeFX = 1.0;
+      }
+      this.spawnChiliCloud(p.x + p.w / 2 + p.facing * 38, p.y + p.h * 0.45, p.facing);
+      this.addFloatText(p.x + p.w / 2 + p.facing * 24, p.y - 16, window.I18N.lang === 'zh' ? '🌶️ 噴嚏辣椒粉！' : '🌶️ Chili Powder!', '#ff8b6b');
+      window.AudioEngine.sfx.chiliDash();
+    }
+
+    spawnChiliCloud(x, y, dir) {
+      this.projectiles.push({
+        kind: 'chili',
+        x, y,
+        vx: dir * 320,
+        vy: -15,
+        r: 44,
+        dmg: 26,
+        bossBonusDmg: 38,
+        life: 0.65,
+        hitIds: {}
+      });
+      this.spawnParticles(x, y, 22, '#ff6448', 175, 8, -30);
+      this.spawnParticles(x, y, 10, '#ffb85c', 120, 6, -20);
+    }
+
+    calmNearbyEnemies(cx, cy, radius) {
+      for (const e of this.enemies) {
+        if (!e.alive) continue;
+        const dx = (e.x + e.w / 2) - cx;
+        const dy = (e.y + e.h / 2) - cy;
+        if (Math.hypot(dx, dy) < radius) {
+          e.stunTimer = Math.max(e.stunTimer, 1.4);
+          e.vx = (dx >= 0 ? 1 : -1) * 80;
+        }
+      }
+    }
+
+    healParty(amount) {
+      const before = this.hp;
+      this.hp = Math.min(this.maxHp, this.hp + amount);
+      const healed = Math.round(this.hp - before);
+      if (healed > 0) {
+        this.addFloatText(this.player.x + this.player.w / 2, this.player.y - 24, `+${healed} HP`, '#94f7a8');
+      }
+    }
+
+    damageParty(rawDmg, knockDir) {
+      const p = this.player;
+      if (p.invulnTimer > 0 || p.dashTimer > 0) return;
+
+      // Shield completely blocks projectiles & halves melee!
+      if (p.shieldTimer > 0) {
+        this.spawnParticles(p.x + p.w / 2, p.y + p.h / 2, 12, '#b8f4ff', 130, 5, -40);
+        this.addFloatText(p.x + p.w / 2, p.y - 12, window.I18N.lang === 'zh' ? '格擋！' : 'Blocked!', '#b8f4ff');
+        p.invulnTimer = 0.35;
+        return;
+      }
+
+      const spec = HERO_SPECS[this.activeIdx];
+      const dmg = Math.max(4, Math.round(rawDmg * spec.dmgScale));
+      this.hp = Math.max(0, this.hp - dmg);
+      p.invulnTimer = 1.15;
+      p.vx = knockDir * 240;
+      p.vy = -290;
+      this.shakeTimer = 0.22;
+      this.addFloatText(p.x + p.w / 2, p.y - 12, `-${dmg}`, '#ff7878');
+      this.spawnParticles(p.x + p.w / 2, p.y + p.h / 2, 12, '#ff8e8e', 140, 5, 220);
+      window.AudioEngine.sfx.hurt();
+    }
+
+    purifyEnemy(e) {
+      e.alive = false;
+      this.purifiedCount++;
+      this.bond = Math.min(100, this.bond + 12);
+      const cx = e.x + e.w / 2;
+      const cy = e.y + e.h / 2;
+      this.spawnParticles(cx, cy, 24, '#7ee8ff', 210, 6, 120);
+      this.spawnParticles(cx, cy, 12, '#fff099', 150, 5, -60);
+      this.addFloatText(cx, cy - 20, window.I18N.t('toast_purified'), '#a8ffcf');
+      window.AudioEngine.sfx.purify();
+
+      // Transform into a happy forest critter hopping away!
+      const kinds = ['bunny', 'chick', 'squirrel'];
+      this.critters.push({
+        kind: kinds[this.purifiedCount % kinds.length],
+        x: cx,
+        y: cy,
+        vx: (Math.random() > 0.5 ? 1 : -1) * 115,
+        vy: -260,
+        life: 2.8,
+        anim: 0
+      });
+    }
+
+    update(dt, input, callbacks) {
+      this.elapsed += dt;
+      const p = this.player;
+      const spec = HERO_SPECS[this.activeIdx];
+
+      // Cooldowns & timers
+      if (p.invulnTimer > 0) p.invulnTimer -= dt;
+      if (p.actionTimer > 0) p.actionTimer -= dt;
+      if (p.actionCooldown > 0) p.actionCooldown -= dt;
+      if (p.slingshotPoseTimer > 0) p.slingshotPoseTimer -= dt;
+      if (p.shieldPoseTimer > 0) p.shieldPoseTimer -= dt;
+      if (p.dashTimer > 0) {
+        p.dashTimer -= dt;
+        p.spinAngle += p.facing * dt * 26;
+        this.afterimages.push({
+          charIdx: this.activeIdx,
+          x: p.x, y: p.y, w: p.w, h: p.h,
+          facing: p.facing,
+          spinAngle: p.spinAngle,
+          life: 0.22,
+          maxLife: 0.22
+        });
+      }
+      if (p.doubleJumpSpin > 0) {
+        p.doubleJumpSpin = Math.max(0, p.doubleJumpSpin - dt);
+        p.spinAngle += p.facing * dt * 18;
+      } else if (p.dashTimer <= 0) {
+        p.spinAngle = 0;
+      }
+      for (let i = this.afterimages.length - 1; i >= 0; i--) {
+        this.afterimages[i].life -= dt;
+        if (this.afterimages[i].life <= 0) this.afterimages.splice(i, 1);
+      }
+      if (p.shieldTimer > 0) {
+        p.shieldTimer -= dt;
+        if (Math.random() < 0.35) {
+          this.particles.push({
+            x: p.x + Math.random() * p.w,
+            y: p.y + p.h - 6,
+            vx: (Math.random() - 0.5) * 30,
+            vy: -55 - Math.random() * 45,
+            size: 5 + Math.random() * 4,
+            color: 'rgba(220,250,255,0.85)',
+            life: 0.55,
+            maxLife: 0.55,
+            gravity: -20
+          });
+        }
+      }
+      if (this.assistQiuqiuCd > 0) this.assistQiuqiuCd = Math.max(0, this.assistQiuqiuCd - dt);
+      if (this.assistLeleCd > 0) this.assistLeleCd = Math.max(0, this.assistLeleCd - dt);
+      if (this.shakeTimer > 0) this.shakeTimer -= dt;
+      if (this.toastTimer > 0) this.toastTimer -= dt;
+      if (this.springHealCooldown > 0) this.springHealCooldown -= dt;
+
+      // Recover squash & stretch
+      p.squashX += (1 - p.squashX) * Math.min(1, dt * 14);
+      p.squashY += (1 - p.squashY) * Math.min(1, dt * 14);
+
+      // Horizontal movement
+      if (p.dashTimer <= 0) {
+        let moveDir = 0;
+        if (input.left) moveDir -= 1;
+        if (input.right) moveDir += 1;
+
+        if (moveDir !== 0) {
+          p.facing = moveDir;
+          p.vx += (moveDir * spec.speed - p.vx) * Math.min(1, dt * 18);
+          p.animTime += dt * (spec.speed / 24);
+          p.idleTimer = 0;
+          if (p.onGround) {
+            p.stepDustTimer -= dt;
+            if (p.stepDustTimer <= 0) {
+              p.stepDustTimer = this.activeIdx === 2 ? 0.14 : 0.22;
+              this.particles.push({
+                x: p.x + p.w / 2 - p.facing * 12,
+                y: p.y + p.h - 3,
+                vx: -p.facing * (35 + Math.random() * 40),
+                vy: -25 - Math.random() * 25,
+                size: 4 + Math.random() * 3,
+                color: 'rgba(235, 224, 195, 0.78)',
+                life: 0.32,
+                maxLife: 0.32,
+                gravity: 60
+              });
+            }
+          }
+        } else {
+          p.vx *= Math.pow(0.001, dt);
+          if (Math.abs(p.vx) < 4) p.vx = 0;
+          if (p.onGround) p.idleTimer += dt;
+        }
+      }
+
+      // Jump / Double Jump
+      if (input.jumpPressed && p.jumpsLeft > 0) {
+        const isDouble = !p.onGround && p.jumpsLeft < spec.maxJumps;
+        p.vy = isDouble ? spec.jump * 0.92 : spec.jump;
+        p.onGround = false;
+        p.jumpsLeft--;
+        p.squashX = 0.76;
+        p.squashY = 1.28;
+        if (isDouble) {
+          p.doubleJumpSpin = 0.36;
+          this.spawnParticles(p.x + p.w / 2, p.y + p.h * 0.7, 12, '#ffe885', 140, 5, 60);
+        } else {
+          this.spawnParticles(p.x + p.w / 2, p.y + p.h, 8, '#e6f5d0', 100, 4, 140);
+        }
+        window.AudioEngine.sfx.jump(isDouble);
+      }
+
+      // Gravity
+      p.vy += GRAVITY * dt;
+      if (p.vy > 860) p.vy = 860;
+
+      // Move X & resolve solid wall collisions (hollow log sides)
+      p.x += p.vx * dt;
+      const minBound = this.bossStarted ? this.level.bossArenaLeft : 12;
+      const maxBound = this.bossStarted ? this.level.bossArenaRight - p.w : this.level.width - p.w - 20;
+      if (p.x < minBound) { p.x = minBound; p.vx = 0; }
+      if (p.x > maxBound) { p.x = maxBound; p.vx = 0; }
+
+      for (const plat of this.level.platforms) {
+        if (plat.solid && rectOverlap(p, plat)) {
+          if (p.vx > 0) p.x = plat.x - p.w;
+          else if (p.vx < 0) p.x = plat.x + plat.w;
+          p.vx = 0;
+        }
+      }
+
+      // Move Y & resolve ground / one-way platform collisions
+      const prevBottom = p.y + p.h;
+      const prevTop = p.y;
+      p.y += p.vy * dt;
+      const wasOnGround = p.onGround;
+      p.onGround = false;
+
+      // Grounds
+      for (const g of this.level.grounds) {
+        if (p.x + p.w > g.x && p.x < g.x + g.w) {
+          if (p.vy >= 0 && prevBottom <= g.y + 16 && p.y + p.h >= g.y) {
+            p.y = g.y - p.h;
+            p.vy = 0;
+            p.onGround = true;
+          }
+        }
+      }
+
+      // Platforms
+      for (const plat of this.level.platforms) {
+        if (p.x + p.w > plat.x + 4 && p.x < plat.x + plat.w - 4) {
+          if (p.vy >= 0 && prevBottom <= plat.y + 18 && p.y + p.h >= plat.y) {
+            p.y = plat.y - p.h;
+            p.vy = 0;
+            p.onGround = true;
+          } else if (plat.solid && p.vy < 0 && prevTop >= plat.y + plat.h - 14 && p.y <= plat.y + plat.h) {
+            p.y = plat.y + plat.h;
+            p.vy = 0;
+          }
+        }
+      }
+
+      if (p.onGround) {
+        p.jumpsLeft = spec.maxJumps;
+        if (!wasOnGround) {
+          p.squashX = 1.26;
+          p.squashY = 0.76;
+          this.spawnParticles(p.x + p.w / 2, p.y + p.h - 2, 6, '#e5dbb8', 95, 4, 120);
+        }
+      }
+
+      // Compute explicit animation state for renderer
+      if (p.dashTimer > 0) p.animState = 'dash';
+      else if (p.shieldPoseTimer > 0 && this.activeIdx === 1) p.animState = 'shield';
+      else if (p.slingshotPoseTimer > 0 && this.activeIdx === 0) p.animState = 'attack';
+      else if (!p.onGround && p.doubleJumpSpin > 0) p.animState = 'doublejump';
+      else if (!p.onGround && p.vy < -40) p.animState = 'jump';
+      else if (!p.onGround) p.animState = 'fall';
+      else if (Math.abs(p.vx) > 22) p.animState = 'walk';
+      else p.animState = 'idle';
+
+      // Stream / Pit rescue (kid-friendly: bounce back up with small HP penalty instead of instant death!)
+      if (p.y > this.level.height + 30) {
+        p.y = this.level.groundY - p.h - 40;
+        p.x = Math.max(60, p.x - 110);
+        p.vy = -520;
+        this.damageParty(12, -1);
+      }
+
+      // Bouncy Mushrooms
+      for (const m of this.level.mushrooms) {
+        const box = { x: m.x - 28, y: m.y - 34, w: 56, h: 34 };
+        if (p.vy >= 0 && rectOverlap(p, box)) {
+          p.vy = m.power;
+          p.onGround = false;
+          p.jumpsLeft = spec.maxJumps;
+          p.squashX = 0.76; p.squashY = 1.3;
+          this.spawnParticles(m.x, m.y - 24, 14, '#ff98b5', 160, 5, 160);
+          window.AudioEngine.sfx.bounce();
+        }
+      }
+
+      // Warm Spring Puddle healing
+      for (const s of this.level.springs) {
+        if (p.x + p.w > s.x && p.x < s.x + s.w && Math.abs((p.y + p.h) - this.level.groundY) < 18) {
+          if (this.springHealCooldown <= 0 && this.hp < this.maxHp) {
+            this.healParty(this.activeIdx === 1 ? 18 : 10);
+            this.springHealCooldown = 1.2;
+            this.showToast(window.I18N.t('toast_spring_heal'), 2.2);
+            window.AudioEngine.sfx.hotspring();
+          }
+        }
+      }
+
+      // Hint Signs
+      for (const sign of this.level.signs) {
+        if (!this.shownSigns[sign.i18nKey] && Math.abs(p.x - sign.x) < 65) {
+          this.shownSigns[sign.i18nKey] = true;
+          this.showToast(window.I18N.t(sign.i18nKey), 3.4);
+        }
+      }
+
+      // Checkpoint
+      if (!this.checkpointReached && p.x >= this.level.checkpoint.x - 20) {
+        this.checkpointReached = true;
+        this.healParty(40);
+        this.showToast(window.I18N.t('toast_checkpoint'), 2.8);
+        this.spawnParticles(this.level.checkpoint.x, this.level.checkpoint.y - 50, 26, '#ffe57f', 200, 6, 90);
+        window.AudioEngine.sfx.checkpoint();
+      }
+
+      // Update Companions (follow smoothly behind leader)
+      for (let i = 0; i < this.companions.length; i++) {
+        const comp = this.companions[i];
+        const cSpec = HERO_SPECS[comp.charIdx];
+        const targetX = p.x - p.facing * (54 + i * 46);
+        const targetY = p.y + p.h - cSpec.h;
+        const dx = targetX - comp.x;
+        const dy = targetY - comp.y;
+        comp.x += dx * Math.min(1, dt * (6 - i));
+        comp.y += dy * Math.min(1, dt * 8);
+        comp.isMoving = Math.abs(dx) > 6;
+        comp.inAir = !p.onGround && Math.abs(dy) > 10;
+        if (comp.isMoving) {
+          comp.facing = dx > 0 ? 1 : -1;
+          comp.bob += dt * 11;
+        }
+        if (comp.activeFX > 0) comp.activeFX -= dt;
+      }
+
+      // Collect Dew Drops
+      for (const d of this.dews) {
+        if (d.collected) continue;
+        d.bob += dt * 4;
+        const box = { x: d.x - 14, y: d.y - 14, w: 28, h: 28 };
+        if (rectOverlap(p, box)) {
+          d.collected = true;
+          this.dewCount++;
+          this.bond = Math.min(100, this.bond + 2);
+          this.spawnParticles(d.x, d.y, 8, '#8be8ff', 110, 4, 40);
+          window.AudioEngine.sfx.dew();
+        }
+      }
+
+      // Collect Jam Crystals
+      for (const c of this.crystals) {
+        if (c.collected) continue;
+        c.bob += dt * 3.5;
+        const box = { x: c.x - 18, y: c.y - 18, w: 36, h: 36 };
+        if (rectOverlap(p, box)) {
+          c.collected = true;
+          this.crystalCount++;
+          this.bond = Math.min(100, this.bond + 15);
+          this.spawnParticles(c.x, c.y, 20, '#62d4ff', 180, 6, 40);
+          this.addFloatText(c.x, c.y - 20, window.I18N.t('toast_crystal'), '#8eeaff');
+          window.AudioEngine.sfx.crystal();
+        }
+      }
+
+      // Update Player Projectiles (Slingshot pebbles & Chili clouds)
+      for (let i = this.projectiles.length - 1; i >= 0; i--) {
+        const pr = this.projectiles[i];
+        pr.life -= dt;
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+        if (pr.kind === 'pebble') pr.vy += 260 * dt;
+        if (pr.kind === 'chili') {
+          pr.vx *= Math.pow(0.15, dt);
+          if (Math.random() < 0.65) {
+            this.particles.push({
+              x: pr.x + (Math.random() - 0.5) * 44,
+              y: pr.y + (Math.random() - 0.5) * 34,
+              vx: (Math.random() - 0.5) * 60,
+              vy: -30 - Math.random() * 40,
+              size: 7 + Math.random() * 6,
+              color: Math.random() > 0.35 ? 'rgba(255,95,70,0.75)' : 'rgba(255,190,90,0.75)',
+              life: 0.35,
+              maxLife: 0.35,
+              gravity: -15
+            });
+          }
+        }
+
+        let remove = pr.life <= 0;
+        const prBox = { x: pr.x - pr.r, y: pr.y - pr.r, w: pr.r * 2, h: pr.r * 2 };
+
+        // Hit regular enemies
+        for (const e of this.enemies) {
+          if (!e.alive) continue;
+          if (pr.kind === 'chili' && pr.hitIds['e' + e.id]) continue;
+          if (rectOverlap(prBox, e)) {
+            if (pr.kind === 'chili') pr.hitIds['e' + e.id] = true;
+            e.hp -= pr.dmg;
+            e.hurtFlash = 0.2;
+            if (pr.kind === 'chili') {
+              e.stunTimer = 1.6;
+              this.addFloatText(e.x + e.w / 2, e.y - 16, window.I18N.t('toast_achoo'), '#ffb469');
+              window.AudioEngine.sfx.sneeze();
+            } else {
+              window.AudioEngine.sfx.hit();
+              remove = true;
+            }
+            this.spawnParticles(pr.x, pr.y, 8, '#7ad6ff', 120, 4, 140);
+            if (e.hp <= 0) this.purifyEnemy(e);
+            if (remove) break;
+          }
+        }
+
+        // Hit Boss
+        if (!remove && this.bossStarted && this.boss.alive) {
+          if (!(pr.kind === 'chili' && pr.hitIds['boss']) && rectOverlap(prBox, this.boss)) {
+            const dmg = pr.kind === 'chili' ? pr.bossBonusDmg : pr.dmg;
+            if (pr.kind === 'chili') {
+              pr.hitIds['boss'] = true;
+              this.boss.stunTimer = 1.7;
+              this.shakeTimer = 0.25;
+              this.addFloatText(this.boss.x + this.boss.w / 2, this.boss.y - 24, window.I18N.t('toast_achoo'), '#ffcf66');
+              window.AudioEngine.sfx.sneeze();
+            } else {
+              window.AudioEngine.sfx.hit();
+              remove = true;
+            }
+            this.boss.hp = Math.max(0, this.boss.hp - dmg);
+            this.boss.hurtFlash = 0.22;
+            this.spawnParticles(pr.x, pr.y, 12, '#78ddff', 160, 5, 120);
+            if (this.boss.hp <= 0) {
+              this.onBossDefeated(callbacks);
+            }
+          }
+        }
+
+        if (remove) this.projectiles.splice(i, 1);
+      }
+
+      // Update Enemies
+      for (const e of this.enemies) {
+        if (!e.alive) continue;
+        e.anim += dt * 6;
+        if (e.hurtFlash > 0) e.hurtFlash -= dt;
+        if (e.stunTimer > 0) {
+          e.stunTimer -= dt;
+          continue;
+        }
+
+        if (e.type === 'slime') {
+          e.x += e.vx * dt;
+          if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+          if (e.x + e.w > e.maxX) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
+
+          // Periodically shoot a water ball if player is nearby
+          e.shootTimer -= dt;
+          if (e.shootTimer <= 0 && Math.abs(p.x - e.x) < 480) {
+            e.shootTimer = 2.4 + Math.random() * 0.9;
+            const dir = p.x < e.x ? -1 : 1;
+            this.enemyShots.push({
+              x: e.x + e.w / 2,
+              y: e.y + 12,
+              vx: dir * 250,
+              vy: -95,
+              r: 10,
+              life: 2.2
+            });
+          }
+        } else if (e.type === 'hopper') {
+          e.x += e.vx * dt;
+          if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+          if (e.x + e.w > e.maxX) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
+          e.hopTimer -= dt;
+          if (e.hopTimer <= 0 && e.y >= e.baseY) {
+            e.vy = -340;
+            e.hopTimer = 1.0 + Math.random() * 0.6;
+          }
+          e.vy += 1050 * dt;
+          e.y += e.vy * dt;
+          if (e.y > e.baseY) { e.y = e.baseY; e.vy = 0; }
+        } else if (e.type === 'floater') {
+          e.x += e.vx * dt;
+          if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+          if (e.x + e.w > e.maxX) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
+          e.y = e.baseY + Math.sin(e.anim * 0.6) * 28;
+        }
+
+        // Player vs Enemy collision
+        if (rectOverlap(p, e)) {
+          // Stomp from above or Lele chili dash!
+          if ((p.vy > 0 && prevBottom <= e.y + 22) || p.dashTimer > 0) {
+            p.vy = -440;
+            e.hp -= 18;
+            e.hurtFlash = 0.2;
+            window.AudioEngine.sfx.bounce();
+            if (e.hp <= 0) this.purifyEnemy(e);
+          } else {
+            this.damageParty(14, p.x < e.x ? -1 : 1);
+          }
+        }
+      }
+
+      // Boss Trigger
+      if (!this.bossStarted && !this.bossDefeated && p.x >= this.level.bossTriggerX) {
+        this.bossStarted = true;
+        if (callbacks && callbacks.onBossTrigger) callbacks.onBossTrigger();
+      }
+
+      // Update Boss
+      if (this.bossStarted && this.boss.alive) {
+        this.updateBoss(dt, p, prevBottom, callbacks);
+      }
+
+      // Update Enemy Water Shots
+      for (let i = this.enemyShots.length - 1; i >= 0; i--) {
+        const s = this.enemyShots[i];
+        s.life -= dt;
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.vy += 260 * dt;
+
+        let remove = s.life <= 0 || s.y > this.level.groundY + 10;
+        const sBox = { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 };
+
+        if (!remove && rectOverlap(p, sBox)) {
+          if (p.shieldTimer > 0) {
+            // Qiuqiu absorbs the water ball into soothing mist!
+            this.healParty(4);
+            this.spawnParticles(s.x, s.y, 12, '#c8f8ff', 140, 5, -50);
+            this.addFloatText(s.x, s.y - 14, window.I18N.lang === 'zh' ? '水球吸收！' : 'Absorbed!', '#9ef2ff');
+            window.AudioEngine.sfx.hotspring();
+          } else {
+            this.damageParty(16, s.vx >= 0 ? 1 : -1);
+          }
+          remove = true;
+        }
+        if (remove) this.enemyShots.splice(i, 1);
+      }
+
+      // Update Critters (purified animals)
+      for (let i = this.critters.length - 1; i >= 0; i--) {
+        const c = this.critters[i];
+        c.life -= dt;
+        c.anim += dt * 10;
+        c.x += c.vx * dt;
+        c.vy += 900 * dt;
+        c.y += c.vy * dt;
+        if (c.y > this.level.groundY - 14) {
+          c.y = this.level.groundY - 14;
+          c.vy = -220;
+        }
+        if (c.life <= 0) this.critters.splice(i, 1);
+      }
+
+      // Update Particles
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const pt = this.particles[i];
+        pt.life -= dt;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += pt.gravity * dt;
+        if (pt.life <= 0) this.particles.splice(i, 1);
+      }
+
+      // Update Floating Texts
+      for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = this.floatingTexts[i];
+        ft.life -= dt;
+        ft.y += ft.vy * dt;
+        if (ft.life <= 0) this.floatingTexts.splice(i, 1);
+      }
+
+      // Smooth Camera Follow
+      const targetCam = this.bossStarted
+        ? Math.min(this.level.width - 1280, this.level.bossArenaLeft - 40)
+        : Math.max(0, Math.min(this.level.width - 1280, p.x - 420));
+      this.cameraX += (targetCam - this.cameraX) * Math.min(1, dt * 6.5);
+
+      // Check defeat
+      if (this.hp <= 0 && callbacks && callbacks.onGameOver) {
+        callbacks.onGameOver();
+      }
+    }
+
+    updateBoss(dt, p, prevBottom, callbacks) {
+      const b = this.boss;
+      b.anim += dt * 5;
+      if (b.hurtFlash > 0) b.hurtFlash -= dt;
+      if (b.spitTimer > 0) b.spitTimer -= dt;
+
+      if (b.stunTimer > 0) {
+        b.stunTimer -= dt;
+        // Gravity while stunned
+        b.vy += 1200 * dt;
+        b.y += b.vy * dt;
+        if (b.y + b.h > this.level.groundY) { b.y = this.level.groundY - b.h; b.vy = 0; }
+        return;
+      }
+
+      const phase2 = b.hp < b.maxHp * 0.5;
+      b.facing = p.x < b.x ? -1 : 1;
+      b.timer -= dt;
+
+      // Patrol / Hop
+      b.x += b.vx * dt;
+      if (b.x < this.level.bossArenaLeft + 30) { b.x = this.level.bossArenaLeft + 30; b.vx = Math.abs(b.vx); }
+      if (b.x + b.w > this.level.bossArenaRight - 30) { b.x = this.level.bossArenaRight - 30 - b.w; b.vx = -Math.abs(b.vx); }
+
+      b.vy += 1150 * dt;
+      b.y += b.vy * dt;
+      if (b.y + b.h >= this.level.groundY) {
+        b.y = this.level.groundY - b.h;
+        b.vy = 0;
+      }
+
+      if (b.timer <= 0) {
+        const roll = Math.random();
+        if (roll < 0.55) {
+          // Water Sphere Barrage
+          b.spitTimer = 0.55;
+          const count = phase2 ? 3 : 2;
+          for (let k = 0; k < count; k++) {
+            this.enemyShots.push({
+              x: b.x + b.w / 2,
+              y: b.y + 24,
+              vx: b.facing * (240 + k * 90),
+              vy: -170 - k * 45,
+              r: 14,
+              life: 2.6
+            });
+          }
+          this.spawnParticles(b.x + b.w / 2, b.y + 20, 10, '#72dcff', 130, 5, 100);
+          b.timer = phase2 ? 1.55 : 2.1;
+        } else {
+          // Giant Slime Hop toward player
+          b.vx = b.facing * (phase2 ? 230 : 170);
+          b.vy = phase2 ? -580 : -500;
+          window.AudioEngine.sfx.bounce();
+          b.timer = phase2 ? 1.4 : 1.9;
+        }
+      }
+
+      // Boss contact with player
+      if (rectOverlap(p, b)) {
+        if ((p.vy > 0 && prevBottom <= b.y + 28) || p.dashTimer > 0) {
+          p.vy = -500;
+          b.hp = Math.max(0, b.hp - 16);
+          b.hurtFlash = 0.2;
+          window.AudioEngine.sfx.bounce();
+          if (b.hp <= 0) this.onBossDefeated(callbacks);
+        } else {
+          this.damageParty(18, p.x < b.x ? -1 : 1);
+        }
+      }
+    }
+
+    onBossDefeated(callbacks) {
+      const b = this.boss;
+      b.alive = false;
+      this.bossDefeated = true;
+      this.purifiedCount++;
+      this.crystalCount = Math.min(5, this.crystalCount + 1);
+      this.bond = 100;
+      this.enemyShots = [];
+
+      const cx = b.x + b.w / 2;
+      const cy = b.y + b.h / 2;
+      this.spawnParticles(cx, cy, 48, '#62dcff', 280, 8, 90);
+      this.spawnParticles(cx, cy, 32, '#ffe97f', 220, 7, -40);
+      this.addFloatText(cx, cy - 30, window.I18N.t('toast_achoo'), '#ffe57f');
+      window.AudioEngine.sfx.sneeze();
+      setTimeout(() => window.AudioEngine.sfx.crystal(), 260);
+
+      // Cute blue bunny emerges!
+      this.critters.push({
+        kind: 'bunny',
+        x: cx,
+        y: cy,
+        vx: 70,
+        vy: -300,
+        life: 6.0,
+        anim: 0
+      });
+
+      if (callbacks && callbacks.onBossDefeated) {
+        this.bossVictoryTimer = setTimeout(() => {
+          this.bossVictoryTimer = null;
+          callbacks.onBossDefeated();
+        }, 1100);
+      }
+    }
+  }
+
+  return {
+    HERO_SPECS,
+    WorldState
+  };
+})();

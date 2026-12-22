@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>皮可小英雄 Pico Hero — 第一章：青草坡</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <!-- Main Canvas -->
+    <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+    <!-- Top-Right Global Controls (Lang + Audio + Pause) -->
+    <div id="top-controls">
+      <button id="btn-lang" class="pill-btn" title="Switch Language">EN / 中文</button>
+      <button id="btn-audio" class="pill-btn" title="Toggle Music & SFX">🔊</button>
+      <button id="btn-pause" class="pill-btn hidden" title="Pause">⏸</button>
+    </div>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="party-cards">
+          <div class="char-card active" data-char="0" id="card-0">
+            <span class="key-badge">1</span>
+            <img src="assets/portrait_jonathan.png" alt="Jonathan" />
+            <div class="char-info">
+              <div class="char-name" data-i18n="char_jonathan">Jonathan</div>
+              <div class="char-role" data-i18n="role_jonathan">彈弓</div>
+            </div>
+          </div>
+          <div class="char-card" data-char="1" id="card-1">
+            <span class="key-badge">2</span>
+            <img src="assets/portrait_qiuqiu.png" alt="Qiuqiu" />
+            <div class="char-info">
+              <div class="char-name" data-i18n="char_qiuqiu">球球</div>
+              <div class="char-role" data-i18n="role_qiuqiu">溫泉護盾</div>
+            </div>
+          </div>
+          <div class="char-card" data-char="2" id="card-2">
+            <span class="key-badge">3</span>
+            <img src="assets/portrait_lele.png" alt="Lele" />
+            <div class="char-info">
+              <div class="char-name" data-i18n="char_lele">樂樂</div>
+              <div class="char-role" data-i18n="role_lele">辣椒疾風</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bars-row">
+          <div class="hp-wrap">
+            <span class="bar-label">♥ HP</span>
+            <div class="bar-track"><div id="hp-fill" class="bar-fill hp"></div></div>
+            <span id="hp-text" class="bar-val">100/100</span>
+          </div>
+          <div class="bond-wrap">
+            <span class="bar-label">✦ <span data-i18n="hud_bond">默契</span></span>
+            <div class="bar-track"><div id="bond-fill" class="bar-fill bond"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="stage-banner" id="hud-stage-name" data-i18n="stage1_short">第一章：青草坡</div>
+        <div class="stats-pills">
+          <div class="stat-pill">💧 <span id="stat-dew">0</span></div>
+          <div class="stat-pill">💎 <span id="stat-crystal">0</span>/5</div>
+          <div class="stat-pill">✨ <span id="stat-purified">0</span></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="assist-bar">
+          <button class="assist-btn" id="hud-assist-qiuqiu" title="K">
+            <span class="assist-key">K</span>
+            <span class="assist-icon">♨️</span>
+            <span class="assist-label" data-i18n="skill_qiuqiu">溫泉結界</span>
+            <div class="cd-overlay" id="cd-qiuqiu"></div>
+          </button>
+          <button class="assist-btn" id="hud-assist-lele" title="L">
+            <span class="assist-key">L</span>
+            <span class="assist-icon">🌶️</span>
+            <span class="assist-label" data-i18n="skill_lele">辣椒粉衝</span>
+            <div class="cd-overlay" id="cd-lele"></div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Boss HP Bar -->
+    <div id="boss-bar" class="hidden">
+      <div class="boss-title" id="boss-name" data-i18n="boss_name">巨大泡泡史萊姆王</div>
+      <div class="boss-track">
+        <div id="boss-fill" class="boss-fill"></div>
+      </div>
+      <div class="boss-hint" data-i18n="boss_hint">提示：用球球擋水球，趁機用樂樂辣椒粉讓牠打噴嚏！</div>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <div id="screen-title" class="overlay-screen">
+      <div class="title-map-bg" id="title-map-bg"></div>
+      <div class="title-scrim"></div>
+      <div class="title-card">
+        <div class="badge-pill" data-i18n="title_chapter">第一章試玩版 · 露珠大陸</div>
+        <h1 class="game-logo">
+          <span class="logo-main" data-i18n="game_title">皮可小英雄</span>
+          <span class="logo-sub" data-i18n="game_subtitle">Pico Hero: The Chili-Puffing Furball</span>
+        </h1>
+        <p class="title-tagline" data-i18n="title_tagline">小小身軀，大大勇氣！與 Jonathan、球球、樂樂一起淨化果醬魔物吧！</p>
+
+        <div class="trio-showcase">
+          <div class="hero-chip">
+            <img src="assets/portrait_jonathan.png" alt="Jonathan" />
+            <span data-i18n="char_jonathan">Jonathan</span>
+          </div>
+          <div class="hero-chip">
+            <img src="assets/portrait_qiuqiu.png" alt="Qiuqiu" />
+            <span data-i18n="char_qiuqiu">球球</span>
+          </div>
+          <div class="hero-chip">
+            <img src="assets/portrait_lele.png" alt="Lele" />
+            <span data-i18n="char_lele">樂樂</span>
+          </div>
+        </div>
+
+        <div class="title-actions">
+          <button id="btn-start" class="primary-btn" data-i18n="btn_start">開始冒險</button>
+          <button id="btn-controls" class="secondary-btn" data-i18n="btn_controls">操作說明</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controls Modal -->
+    <div id="modal-controls" class="overlay-screen hidden">
+      <div class="modal-card">
+        <h2 data-i18n="controls_title">操作與鐵三角技巧</h2>
+        <div class="controls-grid" id="controls-body"></div>
+        <button id="btn-close-controls" class="primary-btn" data-i18n="btn_got_it">知道了！</button>
+      </div>
+    </div>
+
+    <!-- World Map Intro Overlay -->
+    <div id="screen-map" class="overlay-screen hidden">
+      <div class="map-intro-card">
+        <div class="map-frame">
+          <img id="intro-map-img" src="assets/map_tw.jpeg" alt="Dewdrop Continent" />
+          <div class="map-pin" id="map-pin-slope">
+            <span class="pin-pulse"></span>
+            <span class="pin-label" data-i18n="pin_slope">★ 第一章：青草坡</span>
+          </div>
+        </div>
+        <div class="map-caption">
+          <h2 data-i18n="map_intro_title">露珠大陸 · 青草坡</h2>
+          <p data-i18n="map_intro_desc">清晨的靈露在葉片上閃閃發亮。見習冒險者 Jonathan 與水豚球球、倉鼠樂樂，正準備在青禾鎮外的青草坡展開第一次實戰任務……</p>
+          <button id="btn-enter-stage" class="primary-btn" data-i18n="btn_enter_stage">前往青草坡 →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Story Dialogue Overlay -->
+    <div id="dialogue-box" class="hidden">
+      <div class="dialogue-portrait-wrap">
+        <img id="dlg-portrait" src="assets/portrait_jonathan.png" alt="Speaker" />
+      </div>
+      <div class="dialogue-content">
+        <div class="dialogue-speaker" id="dlg-speaker">Jonathan</div>
+        <div class="dialogue-text" id="dlg-text"></div>
+        <div class="dialogue-footer">
+          <span class="dialogue-hint" data-i18n="dlg_continue">按空白鍵 / Enter 或點擊繼續 ▼</span>
+          <button id="btn-dlg-skip" class="link-btn" data-i18n="btn_skip">略過</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="screen-pause" class="overlay-screen hidden">
+      <div class="modal-card compact">
+        <h2 data-i18n="pause_title">冒險暫停中</h2>
+        <p data-i18n="pause_sub">球球趁機打了一個小小的哈欠……</p>
+        <div class="modal-actions">
+          <button id="btn-resume" class="primary-btn" data-i18n="btn_resume">繼續冒險</button>
+          <button id="btn-restart-pause" class="secondary-btn" data-i18n="btn_restart">重新開始第一關</button>
+          <button id="btn-to-title" class="secondary-btn" data-i18n="btn_title">返回標題畫面</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory / Adventure Journal Overlay -->
+    <div id="screen-victory" class="overlay-screen hidden">
+      <div class="journal-card">
+        <div class="journal-badge">🐾</div>
+        <div class="badge-pill" data-i18n="victory_pill">第一章通關！《冒險手帳》進階</div>
+        <h2 data-i18n="victory_title">銅爪徽章閃耀著金光！</h2>
+        <p id="victory-story" data-i18n="victory_story">巨大泡泡史萊姆王在「阿啾！」一聲中化作溫馴的小藍兔，留下了閃閃發亮的藍色果醬結晶！下一站：前往青禾鎮冒險者公會登錄吧！</p>
+
+        <div class="victory-stats">
+          <div class="v-stat"><span class="v-icon">💧</span><span data-i18n="v_dew">收集靈露</span><strong id="v-dew">0</strong></div>
+          <div class="v-stat"><span class="v-icon">💎</span><span data-i18n="v_crystal">果醬結晶</span><strong id="v-crystal">0/5</strong></div>
+          <div class="v-stat"><span class="v-icon">✨</span><span data-i18n="v_purified">淨化魔物</span><strong id="v-purified">0</strong></div>
+          <div class="v-stat"><span class="v-icon">⏱️</span><span data-i18n="v_time">通關時間</span><strong id="v-time">00:00</strong></div>
+          <div class="v-stat rank"><span class="v-icon">⭐</span><span data-i18n="v_rank">默契評價</span><strong id="v-rank">S</strong></div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-play-again" class="primary-btn" data-i18n="btn_play_again">再玩一次</button>
+          <button id="btn-victory-title" class="secondary-btn" data-i18n="btn_title">返回標題畫面</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over / Rest Overlay -->
+    <div id="screen-gameover" class="overlay-screen hidden">
+      <div class="modal-card compact">
+        <div class="journal-badge">🍊</div>
+        <h2 data-i18n="gameover_title">稍微累壞了！</h2>
+        <p data-i18n="gameover_desc">球球展開溫暖的溫泉水氣讓大家休息片刻，準備好再出發吧！</p>
+        <div class="modal-actions">
+          <button id="btn-retry-cp" class="primary-btn" data-i18n="btn_retry">從紀錄點繼續</button>
+          <button id="btn-restart-full" class="secondary-btn" data-i18n="btn_restart">重新開始第一關</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile / Touch Virtual Controls -->
+    <div id="touch-controls" class="hidden">
+      <div class="touch-left">
+        <button class="t-btn" data-key="ArrowLeft">◀</button>
+        <button class="t-btn" data-key="ArrowRight">▶</button>
+      </div>
+      <div class="touch-right">
+        <button class="t-btn t-small" data-key="KeyQ">⇄</button>
+        <button class="t-btn t-small" data-key="KeyK">♨️</button>
+        <button class="t-btn t-small" data-key="KeyL">🌶️</button>
+        <button class="t-btn t-action" data-key="KeyJ">★</button>
+        <button class="t-btn t-jump" data-key="Space">▲</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="orientation-prompt" role="status" aria-live="polite">
+    <div class="orientation-icon" aria-hidden="true">↻</div>
+    <h1 data-i18n="orientation_title">請旋轉裝置</h1>
+    <p data-i18n="orientation_message">本遊戲固定以 16:9 橫向顯示。請將手機轉為橫向以繼續。</p>
+  </div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/level1.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
