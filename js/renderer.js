@@ -3,6 +3,8 @@ window.GameRenderer = (function () {
   const images = {};
   const assetList = {
     bg: 'assets/bg_greengrass_panorama.jpg',
+    bg_orchard: 'assets/bg_misty_orchard.jpg',
+    bg_port: 'assets/bg_clockwork_port.jpg',
     // Jonathan 6 action frames (0:idle, 1:walk1, 2:walk2, 3:jump, 4:fall, 5:slingshot)
     jonathan_0: 'assets/sprites/jonathan_0.png',
     jonathan_1: 'assets/sprites/jonathan_1.png',
@@ -24,11 +26,21 @@ window.GameRenderer = (function () {
     lele_3: 'assets/sprites/lele_3.png',
     lele_4: 'assets/sprites/lele_4.png',
     lele_5: 'assets/sprites/lele_5.png',
-    // Boss Giant Bubble Slime King 4 action frames (0:idle, 1:jump, 2:spit, 3:sneeze)
+    // Stage 1 Boss: Giant Bubble Slime King 4 frames
     boss_0: 'assets/sprites/boss_0.png',
     boss_1: 'assets/sprites/boss_1.png',
     boss_2: 'assets/sprites/boss_2.png',
-    boss_3: 'assets/sprites/boss_3.png'
+    boss_3: 'assets/sprites/boss_3.png',
+    // Stage 2 Boss: KiKi Orange Tabby Cat 4 frames (0:idle, 1:pounce, 2:fruit bat, 3:sneeze)
+    kiki_0: 'assets/sprites/kiki_0.png',
+    kiki_1: 'assets/sprites/kiki_1.png',
+    kiki_2: 'assets/sprites/kiki_2.png',
+    kiki_3: 'assets/sprites/kiki_3.png',
+    // Stage 3 Boss: Spin-King Pangolin 4 frames (0:idle, 1:top spin, 2:gear toss, 3:burst dizzy)
+    spinking_0: 'assets/sprites/spinking_0.png',
+    spinking_1: 'assets/sprites/spinking_1.png',
+    spinking_2: 'assets/sprites/spinking_2.png',
+    spinking_3: 'assets/sprites/spinking_3.png'
   };
 
   function loadAssets(onReady) {
@@ -66,8 +78,8 @@ window.GameRenderer = (function () {
       ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
     }
 
-    // 1. Parallax Watercolor Background
-    drawParallaxBackground(ctx, world.cameraX, W, H, time);
+    // 1. Parallax Watercolor Background (Stage 1 Greengrass Slope or Stage 2 Misty Orchard)
+    drawParallaxBackground(ctx, world.cameraX, W, H, time, world.level);
 
     // Camera transform
     ctx.save();
@@ -88,20 +100,23 @@ window.GameRenderer = (function () {
 
     // 5. Platforms & Hollow Log Secret Tunnel
     for (const plat of world.level.platforms) {
-      drawPlatform(ctx, plat);
+      drawPlatform(ctx, plat, time);
     }
 
-    // 6. Bouncy Mushrooms, Hint Signs & Checkpoint
+    // 6. Bouncy Mushrooms, Spin Launchers, Hint Signs & Checkpoint
     for (const m of world.level.mushrooms) drawMushroom(ctx, m, time);
+    if (world.level.launchers) {
+      for (const l of world.level.launchers) drawSpinLauncher(ctx, l, time);
+    }
     for (const s of world.level.signs) drawSignpost(ctx, s);
     drawCheckpoint(ctx, world.level.checkpoint, world.checkpointReached, time);
 
-    // 7. Collectibles (Dew Drops & Blue Jam Crystals)
+    // 7. Collectibles (Dew Drops & Jam Crystals)
     for (const d of world.dews) {
       if (!d.collected) drawDew(ctx, d, time);
     }
     for (const c of world.crystals) {
-      if (!c.collected) drawCrystal(ctx, c, time);
+      if (!c.collected) drawCrystal(ctx, c, time, world.level.theme);
     }
 
     // 8. Purified Forest Critters
@@ -161,8 +176,9 @@ window.GameRenderer = (function () {
     ctx.restore();
   }
 
-  function drawParallaxBackground(ctx, camX, W, H, time) {
-    const bg = images.bg;
+  function drawParallaxBackground(ctx, camX, W, H, time, level) {
+    const bgKey = (level && level.bgKey) || 'bg';
+    const bg = images[bgKey] || images.bg;
     if (bg && bg.complete && bg.naturalWidth > 0) {
       const parallax = 0.24;
       // Scale panorama height to match viewport height cleanly, preserving natural aspect ratio (non-mirrored seamless wrap!)
@@ -180,6 +196,23 @@ window.GameRenderer = (function () {
       grad.addColorStop(1, '#d8f3c5');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
+    }
+
+    // Drifting whimsical orchard mist wisps in Stage 2
+    if (level && level.theme === 'orchard') {
+      ctx.save();
+      for (let m = 0; m < 5; m++) {
+        const mx = ((m * 340 - camX * 0.35 + time * (14 + m * 3)) % (W + 420) + (W + 420)) % (W + 420) - 210;
+        const my = 430 + Math.sin(time * 0.7 + m * 1.4) * 35 + (m % 2) * 55;
+        const grad = ctx.createRadialGradient(mx, my, 20, mx, my, 180);
+        grad.addColorStop(0, 'rgba(255, 253, 245, 0.36)');
+        grad.addColorStop(1, 'rgba(255, 253, 245, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(mx, my, 190, 52, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
 
     // Soft midground drifting dandelion / pollen sparkles
@@ -252,7 +285,49 @@ window.GameRenderer = (function () {
     }
   }
 
-  function drawPlatform(ctx, plat) {
+  function drawPlatform(ctx, plat, time = 0) {
+    if (plat.kind === 'gear') {
+      // Clockwork rotating brass gear platform!
+      const cx1 = plat.x + 26;
+      const cx2 = plat.x + plat.w - 26;
+      const cy = plat.y + plat.h / 2;
+      [cx1, cx2].forEach(cx => {
+        ctx.save();
+        ctx.translate(cx, cy + 4);
+        ctx.rotate(time * 2.8 * (plat.gearDir || 1));
+        ctx.fillStyle = '#d99a38';
+        ctx.strokeStyle = '#5a3a1e';
+        ctx.lineWidth = 2;
+        for (let t = 0; t < 8; t++) {
+          ctx.rotate(Math.PI / 4);
+          ctx.fillRect(-4, -18, 8, 7);
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#5a3a1e';
+        ctx.beginPath();
+        ctx.arc(0, 0, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      ctx.fillStyle = '#c98e40';
+      drawRoundedRect(ctx, plat.x, plat.y, plat.w, plat.h, 8);
+      ctx.fill();
+      ctx.strokeStyle = '#5a3a1e';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Conveyor direction chevrons
+      ctx.fillStyle = '#fff0b3';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(plat.gearDir > 0 ? '»  »  »' : '«  «  «', plat.x + plat.w / 2, plat.y + 18);
+      return;
+    }
+
     if (plat.kind === 'log_ceiling') {
       // Hollow log exterior (warm mossy bark)
       const logGrad = ctx.createLinearGradient(0, plat.y, 0, plat.y + plat.h);
@@ -280,6 +355,27 @@ window.GameRenderer = (function () {
       const label = window.I18N.lang === 'zh' ? '🐹 樂樂通道' : '🐹 Lele Tunnel';
       ctx.strokeText(label, plat.x + plat.w / 2, plat.y + 38);
       ctx.fillText(label, plat.x + plat.w / 2, plat.y + 38);
+      return;
+    }
+
+    if (plat.kind === 'moving') {
+      // Moving orchard wooden lift platform with warm brass end-caps
+      ctx.fillStyle = '#c48a47';
+      drawRoundedRect(ctx, plat.x, plat.y, plat.w, plat.h, 8);
+      ctx.fill();
+      ctx.strokeStyle = '#5a3a1e';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Brass gear rivets on both ends
+      ctx.fillStyle = '#ffd05c';
+      ctx.beginPath();
+      ctx.arc(plat.x + 12, plat.y + plat.h / 2, 5, 0, Math.PI * 2);
+      ctx.arc(plat.x + plat.w - 12, plat.y + plat.h / 2, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#6d4414';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
       return;
     }
 
@@ -364,6 +460,38 @@ window.GameRenderer = (function () {
     ctx.fill();
   }
 
+  function drawSpinLauncher(ctx, l, time) {
+    ctx.save();
+    ctx.translate(l.x, l.y);
+    // Brass stadium launcher pad
+    ctx.fillStyle = '#b87a2e';
+    drawRoundedRect(ctx, -32, -16, 64, 16, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#4a2e14';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Glowing emerald spinning disc on top
+    ctx.fillStyle = '#4de89b';
+    ctx.beginPath();
+    ctx.ellipse(0, -18, 24, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Rising swirl arrow
+    const pulse = Math.sin(time * 7) * 5;
+    ctx.strokeStyle = '#ffe57f';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-10, -28 + pulse);
+    ctx.lineTo(0, -40 + pulse);
+    ctx.lineTo(10, -28 + pulse);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawSignpost(ctx, s) {
     ctx.fillStyle = '#8b5e34';
     ctx.fillRect(s.x - 5, s.y - 48, 10, 48);
@@ -422,17 +550,19 @@ window.GameRenderer = (function () {
     ctx.restore();
   }
 
-  function drawCrystal(ctx, c, time) {
+  function drawCrystal(ctx, c, time, theme = 'slope') {
     const y = c.y + Math.sin(c.bob) * 6;
+    const isAmber = theme === 'orchard' || theme === true;
+    const isEmerald = theme === 'port';
     ctx.save();
     ctx.translate(c.x, y);
     ctx.rotate(Math.sin(time * 2 + c.id) * 0.12);
-    ctx.fillStyle = 'rgba(98, 212, 255, 0.35)';
+    ctx.fillStyle = isEmerald ? 'rgba(82, 235, 160, 0.38)' : (isAmber ? 'rgba(255, 198, 72, 0.38)' : 'rgba(98, 212, 255, 0.35)');
     ctx.beginPath();
     ctx.arc(0, 0, 24, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#47c8ff';
+    ctx.fillStyle = isEmerald ? '#3ad98b' : (isAmber ? '#ffae38' : '#47c8ff');
     ctx.beginPath();
     ctx.moveTo(0, -18);
     ctx.lineTo(13, -4);
@@ -441,7 +571,7 @@ window.GameRenderer = (function () {
     ctx.lineTo(-13, -4);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = '#e8fbff';
+    ctx.strokeStyle = isEmerald ? '#e8fff3' : (isAmber ? '#fff6d6' : '#e8fbff');
     ctx.lineWidth = 2;
     ctx.stroke();
 
@@ -457,6 +587,41 @@ window.GameRenderer = (function () {
   }
 
   function drawEnemy(ctx, e, time) {
+    if (e.type === 'top') {
+      // Spinning Mini Battling-Top Slime!
+      ctx.save();
+      const cx = e.x + e.w / 2;
+      const cy = e.y + e.h / 2;
+      ctx.translate(cx, cy);
+      if (e.stunTimer > 0) ctx.rotate(Math.sin(time * 20) * 0.35);
+      // Spin wind ring
+      if (e.stunTimer <= 0) {
+        ctx.strokeStyle = 'rgba(94, 242, 168, 0.75)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 26, 9, 0, time * 14, time * 14 + Math.PI * 1.4);
+        ctx.stroke();
+      }
+      // Cone base (metal tip)
+      ctx.fillStyle = '#e0a538';
+      ctx.beginPath();
+      ctx.moveTo(-14, 4); ctx.lineTo(14, 4); ctx.lineTo(0, 20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#5a3a1e'; ctx.lineWidth = 2; ctx.stroke();
+      // Emerald gear body
+      ctx.fillStyle = e.hurtFlash > 0 ? '#fff' : '#3ad98b';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 22, 12, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffe066';
+      ctx.beginPath();
+      ctx.arc(0, -3, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
     ctx.save();
     const cx = e.x + e.w / 2;
     const cy = e.y + e.h;
@@ -507,13 +672,15 @@ window.GameRenderer = (function () {
   }
 
   function drawBoss(ctx, b, time) {
-    // Select real hand-drawn Boss frame (0:idle, 1:jump, 2:water spit, 3:sneeze ACHOO!)
+    // Select real hand-drawn Boss frame (0:idle, 1:jump/pounce/spin, 2:spit/bat/gear, 3:sneeze/burst!)
     let frameIdx = 0;
-    if (b.stunTimer > 0) frameIdx = 3;
+    if (b.stunTimer > 0 || b.wobbleTimer > 0) frameIdx = 3;
+    else if (b.type === 'spinking' && b.spinDashTimer > 0) frameIdx = 1;
     else if (b.spitTimer > 0) frameIdx = 2;
     else if (b.y + b.h < 584) frameIdx = 1;
 
-    const img = images[`boss_${frameIdx}`];
+    const prefix = b.type === 'spinking' ? 'spinking' : (b.type === 'kiki' ? 'kiki' : 'boss');
+    const img = images[`${prefix}_${frameIdx}`];
     ctx.save();
     const cx = b.x + b.w / 2;
     const cy = b.y + b.h;
@@ -521,16 +688,16 @@ window.GameRenderer = (function () {
     // Ground shadow
     ctx.fillStyle = 'rgba(30, 56, 40, 0.26)';
     ctx.beginPath();
-    ctx.ellipse(cx, cy + 2, b.w * 0.56, 10, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy + 2, b.w * 0.58, 10, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.translate(cx, cy);
-    const shakeX = b.stunTimer > 0 ? Math.sin(time * 48) * 6 : 0;
+    const shakeX = (b.stunTimer > 0 || b.wobbleTimer > 0) ? Math.sin(time * 42) * 7 : 0;
     ctx.translate(shakeX, 0);
 
     // Boss sprite faces LEFT naturally; flip if facing right
     const flipX = b.facing > 0 ? -1 : 1;
-    const breath = 1 + Math.sin(b.anim) * 0.035;
+    const breath = 1 + Math.sin(b.anim) * 0.03;
     ctx.scale(flipX * breath, 2 - breath);
 
     if (b.hurtFlash > 0) {
@@ -538,22 +705,56 @@ window.GameRenderer = (function () {
     }
 
     if (img && img.complete && img.naturalWidth > 0) {
-      const targetH = frameIdx === 1 ? 132 : 122;
+      const targetH = b.type === 'spinking'
+        ? (frameIdx === 1 ? 136 : 134)
+        : (b.type === 'kiki' ? (frameIdx === 1 ? 116 : 132) : (frameIdx === 1 ? 132 : 122));
       const targetW = targetH * (img.naturalWidth / img.naturalHeight);
       ctx.drawImage(img, -targetW / 2, -targetH + 6, targetW, targetH);
     } else {
-      ctx.fillStyle = '#4db8ff';
+      ctx.fillStyle = b.type === 'spinking' ? '#3ad98b' : (b.type === 'kiki' ? '#f59d3d' : '#4db8ff');
       ctx.beginPath();
       ctx.arc(0, -b.h / 2, b.w / 2, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
+
+    // Overhead Spin Gauge Bar for Spin-King Pangolin!
+    if (b.type === 'spinking') {
+      ctx.save();
+      const barW = 128;
+      const barH = 12;
+      const bx = cx - barW / 2;
+      const by = b.y - 30;
+      ctx.fillStyle = 'rgba(42, 28, 16, 0.85)';
+      drawRoundedRect(ctx, bx - 3, by - 3, barW + 6, barH + 6, 9);
+      ctx.fill();
+      if (b.wobbleTimer > 0) {
+        ctx.fillStyle = Math.floor(time * 12) % 2 === 0 ? '#ffe066' : '#ff8c42';
+        drawRoundedRect(ctx, bx, by, barW * (b.wobbleTimer / 3.6), barH, 6);
+        ctx.fill();
+        ctx.font = 'bold 20px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#3b2718'; ctx.lineWidth = 4;
+        const lbl = window.I18N.lang === 'zh' ? '⚡ 軸心不穩！快爆裂攻擊！' : '⚡ WOBBLING! BURST NOW!';
+        ctx.strokeText(lbl, cx, by - 10);
+        ctx.fillStyle = '#ffe57f';
+        ctx.fillText(lbl, cx, by - 10);
+      } else {
+        const pct = Math.max(0, b.spinGauge / b.maxSpin);
+        ctx.fillStyle = '#4de89b';
+        drawRoundedRect(ctx, bx, by, barW * pct, barH, 6);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   }
 
   function drawCritter(ctx, c) {
     ctx.save();
     ctx.translate(c.x, c.y);
-    ctx.fillStyle = c.kind === 'bunny' ? '#e8f7ff' : (c.kind === 'chick' ? '#ffe878' : '#e6b88a');
+    ctx.fillStyle = c.kind === 'kitten'
+      ? '#f5a649'
+      : (c.kind === 'bunny' ? '#e8f7ff' : (c.kind === 'chick' ? '#ffe878' : '#e6b88a'));
     ctx.beginPath();
     ctx.arc(0, 0, 12, 0, Math.PI * 2);
     ctx.fill();
@@ -565,6 +766,12 @@ window.GameRenderer = (function () {
       ctx.beginPath();
       ctx.ellipse(-4, -14, 3, 7, -0.2, 0, Math.PI * 2);
       ctx.ellipse(4, -14, 3, 7, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (c.kind === 'kitten') {
+      ctx.beginPath();
+      ctx.moveTo(-10, -6); ctx.lineTo(-7, -17); ctx.lineTo(-1, -10);
+      ctx.moveTo(10, -6);  ctx.lineTo(7, -17);  ctx.lineTo(1, -10);
       ctx.fill();
       ctx.stroke();
     }
@@ -764,6 +971,52 @@ window.GameRenderer = (function () {
   }
 
   function drawWaterBall(ctx, s, time) {
+    if (s.kind === 'gear') {
+      // Spinning golden-brass clockwork gear flung by Spin-King!
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(time * 12);
+      ctx.fillStyle = '#f2b83b';
+      ctx.strokeStyle = '#6b4212';
+      ctx.lineWidth = 2;
+      for (let t = 0; t < 6; t++) {
+        ctx.rotate(Math.PI / 3);
+        ctx.fillRect(-3.5, -s.r - 4, 7, 6);
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, s.r - 1, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff5cc';
+      ctx.beginPath();
+      ctx.arc(0, 0, s.r * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+    if (s.kind === 'fruit') {
+      // Glowing golden-amber orchard fruit batted by KiKi!
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(time * 8);
+      ctx.fillStyle = '#ffae38';
+      ctx.beginPath();
+      ctx.arc(0, 0, s.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#8c4912';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      // Little green leaf on top
+      ctx.fillStyle = '#62b846';
+      ctx.beginPath();
+      ctx.ellipse(4, -s.r, 6, 3.5, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.beginPath();
+      ctx.arc(-s.r * 0.3, -s.r * 0.3, s.r * 0.26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
     ctx.fillStyle = 'rgba(92, 206, 255, 0.88)';
     ctx.beginPath();
     ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);

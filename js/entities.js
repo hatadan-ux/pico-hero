@@ -35,7 +35,20 @@ window.GameEntities = (function () {
 
   class WorldState {
     constructor(levelData) {
+      this.setLevel(levelData);
+    }
+
+    setLevel(levelData) {
       this.level = levelData;
+      // Preserve base positions for moving platforms
+      for (const plat of this.level.platforms) {
+        if (plat.baseX === undefined) plat.baseX = plat.x;
+        if (plat.baseY === undefined) plat.baseY = plat.y;
+        plat.x = plat.baseX;
+        plat.y = plat.baseY;
+        plat.dx = 0;
+        plat.dy = 0;
+      }
       this.reset(false);
     }
 
@@ -64,6 +77,7 @@ window.GameEntities = (function () {
         actionTimer: 0,
         actionCooldown: 0,
         dashTimer: 0,
+        spinLaunchTimer: 0,
         shieldTimer: 0,
         shieldPoseTimer: 0,
         slingshotPoseTimer: 0,
@@ -133,17 +147,24 @@ window.GameEntities = (function () {
       }));
 
       // Boss state
+      const isKiki = this.level.bossType === 'kiki';
+      const isSpinKing = this.level.bossType === 'spinking';
       this.bossStarted = false;
       this.bossDefeated = false;
       this.boss = {
+        type: isSpinKing ? 'spinking' : (isKiki ? 'kiki' : 'slime'),
         x: this.level.bossSpawn.x,
         y: this.level.bossSpawn.y,
-        w: 112,
-        h: 98,
-        vx: -95,
+        w: isSpinKing ? 118 : (isKiki ? 116 : 112),
+        h: isSpinKing ? 106 : (isKiki ? 104 : 98),
+        vx: isSpinKing ? -135 : (isKiki ? -125 : -95),
         vy: 0,
-        hp: 260,
-        maxHp: 260,
+        hp: isSpinKing ? 340 : (isKiki ? 300 : 260),
+        maxHp: isSpinKing ? 340 : (isKiki ? 300 : 260),
+        spinGauge: isSpinKing ? 100 : 0,
+        maxSpin: 100,
+        spinDashTimer: 0,
+        wobbleTimer: 0,
         state: 'idle',
         timer: 1.2,
         spitTimer: 0,
@@ -353,7 +374,7 @@ window.GameEntities = (function () {
 
     damageParty(rawDmg, knockDir) {
       const p = this.player;
-      if (p.invulnTimer > 0 || p.dashTimer > 0) return;
+      if (p.invulnTimer > 0 || p.dashTimer > 0 || p.spinLaunchTimer > 0) return;
 
       // Shield completely blocks projectiles & halves melee!
       if (p.shieldTimer > 0) {
@@ -410,6 +431,23 @@ window.GameEntities = (function () {
       if (p.actionCooldown > 0) p.actionCooldown -= dt;
       if (p.slingshotPoseTimer > 0) p.slingshotPoseTimer -= dt;
       if (p.shieldPoseTimer > 0) p.shieldPoseTimer -= dt;
+      if (p.spinLaunchTimer > 0) {
+        p.spinLaunchTimer -= dt;
+        p.spinAngle += p.facing * dt * 28;
+        if (Math.random() < 0.6) {
+          this.particles.push({
+            x: p.x + p.w / 2,
+            y: p.y + p.h / 2,
+            vx: (Math.random() - 0.5) * 80,
+            vy: (Math.random() - 0.5) * 80,
+            size: 5 + Math.random() * 4,
+            color: Math.random() > 0.4 ? '#52e89d' : '#ffe478',
+            life: 0.3,
+            maxLife: 0.3,
+            gravity: 0
+          });
+        }
+      }
       if (p.dashTimer > 0) {
         p.dashTimer -= dt;
         p.spinAngle += p.facing * dt * 26;
@@ -425,7 +463,7 @@ window.GameEntities = (function () {
       if (p.doubleJumpSpin > 0) {
         p.doubleJumpSpin = Math.max(0, p.doubleJumpSpin - dt);
         p.spinAngle += p.facing * dt * 18;
-      } else if (p.dashTimer <= 0) {
+      } else if (p.dashTimer <= 0 && p.spinLaunchTimer <= 0) {
         p.spinAngle = 0;
       }
       for (let i = this.afterimages.length - 1; i >= 0; i--) {
@@ -459,7 +497,7 @@ window.GameEntities = (function () {
       p.squashY += (1 - p.squashY) * Math.min(1, dt * 14);
 
       // Horizontal movement
-      if (p.dashTimer <= 0) {
+      if (p.dashTimer <= 0 && p.spinLaunchTimer <= 0) {
         let moveDir = 0;
         if (input.left) moveDir -= 1;
         if (input.right) moveDir += 1;
@@ -510,6 +548,22 @@ window.GameEntities = (function () {
         window.AudioEngine.sfx.jump(isDouble);
       }
 
+      // Update Moving Platforms before player collision
+      for (const plat of this.level.platforms) {
+        if (plat.moving) {
+          const oldX = plat.x;
+          const oldY = plat.y;
+          const wave = Math.sin(this.elapsed * plat.moving.speed + (plat.moving.phase || 0));
+          if (plat.moving.axis === 'x') {
+            plat.x = plat.baseX + wave * plat.moving.range;
+          } else {
+            plat.y = plat.baseY + wave * plat.moving.range;
+          }
+          plat.dx = plat.x - oldX;
+          plat.dy = plat.y - oldY;
+        }
+      }
+
       // Gravity
       p.vy += GRAVITY * dt;
       if (p.vy > 860) p.vy = 860;
@@ -547,13 +601,18 @@ window.GameEntities = (function () {
         }
       }
 
-      // Platforms
+      // Platforms (including moving platforms & rotating brass gear platforms!)
       for (const plat of this.level.platforms) {
         if (p.x + p.w > plat.x + 4 && p.x < plat.x + plat.w - 4) {
-          if (p.vy >= 0 && prevBottom <= plat.y + 18 && p.y + p.h >= plat.y) {
+          if (p.vy >= 0 && prevBottom <= plat.y + 22 && p.y + p.h >= plat.y - Math.max(0, -plat.dy)) {
             p.y = plat.y - p.h;
             p.vy = 0;
             p.onGround = true;
+            if (plat.moving) {
+              p.x += plat.dx;
+            } else if (plat.kind === 'gear' && plat.gearDir) {
+              p.x += plat.gearDir * 44 * dt;
+            }
           } else if (plat.solid && p.vy < 0 && prevTop >= plat.y + plat.h - 14 && p.y <= plat.y + plat.h) {
             p.y = plat.y + plat.h;
             p.vy = 0;
@@ -571,7 +630,8 @@ window.GameEntities = (function () {
       }
 
       // Compute explicit animation state for renderer
-      if (p.dashTimer > 0) p.animState = 'dash';
+      if (p.spinLaunchTimer > 0) p.animState = 'doublejump';
+      else if (p.dashTimer > 0) p.animState = 'dash';
       else if (p.shieldPoseTimer > 0 && this.activeIdx === 1) p.animState = 'shield';
       else if (p.slingshotPoseTimer > 0 && this.activeIdx === 0) p.animState = 'attack';
       else if (!p.onGround && p.doubleJumpSpin > 0) p.animState = 'doublejump';
@@ -598,6 +658,24 @@ window.GameEntities = (function () {
           p.squashX = 0.76; p.squashY = 1.3;
           this.spawnParticles(m.x, m.y - 24, 14, '#ff98b5', 160, 5, 160);
           window.AudioEngine.sfx.bounce();
+        }
+      }
+
+      // Stage 3 Beyblade Spin Launchers!
+      if (this.level.launchers) {
+        for (const l of this.level.launchers) {
+          const box = { x: l.x - 32, y: l.y - 30, w: 64, h: 30 };
+          if (p.spinLaunchTimer <= 0 && rectOverlap(p, box)) {
+            p.vx = l.vx;
+            p.vy = l.vy;
+            p.facing = l.vx >= 0 ? 1 : -1;
+            p.onGround = false;
+            p.jumpsLeft = spec.maxJumps;
+            p.spinLaunchTimer = 0.65;
+            this.spawnParticles(l.x, l.y - 16, 22, '#5ef2a8', 220, 6, 80);
+            this.addFloatText(l.x, l.y - 42, window.I18N.t('toast_go_shoot'), '#ffe478');
+            window.AudioEngine.sfx.spinLaunch();
+          }
         }
       }
 
@@ -730,20 +808,60 @@ window.GameEntities = (function () {
         // Hit Boss
         if (!remove && this.bossStarted && this.boss.alive) {
           if (!(pr.kind === 'chili' && pr.hitIds['boss']) && rectOverlap(prBox, this.boss)) {
-            const dmg = pr.kind === 'chili' ? pr.bossBonusDmg : pr.dmg;
-            if (pr.kind === 'chili') {
-              pr.hitIds['boss'] = true;
-              this.boss.stunTimer = 1.7;
-              this.shakeTimer = 0.25;
-              this.addFloatText(this.boss.x + this.boss.w / 2, this.boss.y - 24, window.I18N.t('toast_achoo'), '#ffcf66');
-              window.AudioEngine.sfx.sneeze();
+            let dmg = pr.kind === 'chili' ? pr.bossBonusDmg : pr.dmg;
+
+            // Stage 3 Spin-King Spin Gauge & BURST FINISH mechanic!
+            if (this.boss.type === 'spinking') {
+              if (this.boss.wobbleTimer > 0) {
+                // BURST FINISH bonus when axis is wobbling!
+                dmg = pr.kind === 'chili' ? 58 : Math.round(dmg * 1.5);
+                if (pr.kind === 'chili') {
+                  pr.hitIds['boss'] = true;
+                  this.boss.stunTimer = 1.8;
+                  this.shakeTimer = 0.35;
+                  this.spawnParticles(this.boss.x + this.boss.w / 2, this.boss.y + this.boss.h / 2, 26, '#ffe066', 240, 7, 110);
+                  this.addFloatText(this.boss.x + this.boss.w / 2, this.boss.y - 30, window.I18N.t('toast_burst'), '#ffe066');
+                  window.AudioEngine.sfx.burstFinish();
+                } else {
+                  window.AudioEngine.sfx.hit();
+                  remove = true;
+                }
+              } else {
+                // High spin speed reduces damage slightly, but chili & slingshot still chip spin gauge!
+                const spinDrain = pr.kind === 'chili' ? 35 : 10;
+                this.boss.spinGauge = Math.max(0, this.boss.spinGauge - spinDrain);
+                dmg = Math.round(dmg * 0.75);
+                if (pr.kind === 'chili') {
+                  pr.hitIds['boss'] = true;
+                  this.boss.stunTimer = 1.1;
+                  this.addFloatText(this.boss.x + this.boss.w / 2, this.boss.y - 24, window.I18N.t('toast_achoo'), '#5ef2a8');
+                  window.AudioEngine.sfx.sneeze();
+                } else {
+                  window.AudioEngine.sfx.gearClang();
+                  remove = true;
+                }
+                if (this.boss.spinGauge <= 0) {
+                  this.boss.wobbleTimer = 3.4;
+                  this.boss.spinDashTimer = 0;
+                  this.addFloatText(this.boss.x + this.boss.w / 2, this.boss.y - 48, window.I18N.t('toast_wobble'), '#ffe066');
+                }
+              }
             } else {
-              window.AudioEngine.sfx.hit();
-              remove = true;
+              if (pr.kind === 'chili') {
+                pr.hitIds['boss'] = true;
+                this.boss.stunTimer = 1.75;
+                this.shakeTimer = 0.25;
+                const sneezeKey = this.boss.type === 'kiki' ? 'toast_meow_choo' : 'toast_achoo';
+                this.addFloatText(this.boss.x + this.boss.w / 2, this.boss.y - 24, window.I18N.t(sneezeKey), '#ffcf66');
+                window.AudioEngine.sfx.sneeze();
+              } else {
+                window.AudioEngine.sfx.hit();
+                remove = true;
+              }
             }
             this.boss.hp = Math.max(0, this.boss.hp - dmg);
             this.boss.hurtFlash = 0.22;
-            this.spawnParticles(pr.x, pr.y, 12, '#78ddff', 160, 5, 120);
+            this.spawnParticles(pr.x, pr.y, 12, this.boss.type === 'spinking' ? '#5ef2a8' : '#78ddff', 160, 5, 120);
             if (this.boss.hp <= 0) {
               this.onBossDefeated(callbacks);
             }
@@ -799,12 +917,22 @@ window.GameEntities = (function () {
           if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
           if (e.x + e.w > e.maxX) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
           e.y = e.baseY + Math.sin(e.anim * 0.6) * 28;
+        } else if (e.type === 'top') {
+          // Fast spinning Mini Top-Slime!
+          e.x += e.vx * 1.9 * dt;
+          if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+          if (e.x + e.w > e.maxX) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
         }
 
         // Player vs Enemy collision
         if (rectOverlap(p, e)) {
-          // Stomp from above or Lele chili dash!
-          if ((p.vy > 0 && prevBottom <= e.y + 22) || p.dashTimer > 0) {
+          // Qiuqiu Hot Spring Shield deflects & stuns Mini Top-Slimes!
+          if (e.type === 'top' && p.shieldTimer > 0) {
+            e.stunTimer = 2.2;
+            e.vx = -e.vx;
+            this.spawnParticles(e.x + e.w / 2, e.y + e.h / 2, 12, '#ffe478', 150, 5, 100);
+            window.AudioEngine.sfx.gearClang();
+          } else if ((p.vy > 0 && prevBottom <= e.y + 22) || p.dashTimer > 0 || p.spinLaunchTimer > 0) {
             p.vy = -440;
             e.hp -= 18;
             e.hurtFlash = 0.2;
@@ -903,6 +1031,18 @@ window.GameEntities = (function () {
       b.anim += dt * 5;
       if (b.hurtFlash > 0) b.hurtFlash -= dt;
       if (b.spitTimer > 0) b.spitTimer -= dt;
+      if (b.spinDashTimer > 0) b.spinDashTimer -= dt;
+
+      if (b.wobbleTimer > 0) {
+        b.wobbleTimer -= dt;
+        b.vy += 1200 * dt;
+        b.y += b.vy * dt;
+        if (b.y + b.h > this.level.groundY) { b.y = this.level.groundY - b.h; b.vy = 0; }
+        if (b.wobbleTimer <= 0 && b.type === 'spinking') {
+          b.spinGauge = b.maxSpin;
+        }
+        return;
+      }
 
       if (b.stunTimer > 0) {
         b.stunTimer -= dt;
@@ -917,8 +1057,9 @@ window.GameEntities = (function () {
       b.facing = p.x < b.x ? -1 : 1;
       b.timer -= dt;
 
-      // Patrol / Hop
-      b.x += b.vx * dt;
+      // Patrol / Hop / Spin Dash
+      const moveSpeedScale = (b.type === 'spinking' && b.spinDashTimer > 0) ? 2.4 : 1.0;
+      b.x += b.vx * moveSpeedScale * dt;
       if (b.x < this.level.bossArenaLeft + 30) { b.x = this.level.bossArenaLeft + 30; b.vx = Math.abs(b.vx); }
       if (b.x + b.w > this.level.bossArenaRight - 30) { b.x = this.level.bossArenaRight - 30 - b.w; b.vx = -Math.abs(b.vx); }
 
@@ -931,34 +1072,105 @@ window.GameEntities = (function () {
 
       if (b.timer <= 0) {
         const roll = Math.random();
-        if (roll < 0.55) {
-          // Water Sphere Barrage
-          b.spitTimer = 0.55;
-          const count = phase2 ? 3 : 2;
-          for (let k = 0; k < count; k++) {
-            this.enemyShots.push({
-              x: b.x + b.w / 2,
-              y: b.y + 24,
-              vx: b.facing * (240 + k * 90),
-              vy: -170 - k * 45,
-              r: 14,
-              life: 2.6
-            });
+        if (b.type === 'spinking') {
+          if (roll < 0.55) {
+            // High-speed Battling Top Spin Dash!
+            b.spinDashTimer = 1.25;
+            b.vx = b.facing * (phase2 ? 210 : 170);
+            b.vy = -240;
+            this.spawnParticles(b.x + b.w / 2, b.y + b.h - 10, 14, '#5ef2a8', 180, 5, 80);
+            window.AudioEngine.sfx.spinLaunch();
+            b.timer = phase2 ? 1.5 : 2.0;
+          } else {
+            // Fling glowing brass gears!
+            b.spitTimer = 0.6;
+            const count = phase2 ? 3 : 2;
+            for (let k = 0; k < count; k++) {
+              this.enemyShots.push({
+                kind: 'gear',
+                x: b.x + (b.facing < 0 ? 12 : b.w - 12),
+                y: b.y + 42,
+                vx: b.facing * (280 + k * 90),
+                vy: -200 - k * 45,
+                r: 14,
+                life: 2.8
+              });
+            }
+            window.AudioEngine.sfx.gearClang();
+            b.timer = phase2 ? 1.45 : 1.95;
           }
-          this.spawnParticles(b.x + b.w / 2, b.y + 20, 10, '#72dcff', 130, 5, 100);
-          b.timer = phase2 ? 1.55 : 2.1;
+        } else if (b.type === 'kiki') {
+          if (roll < 0.5) {
+            // KiKi bats glowing golden orchard fruits!
+            b.spitTimer = 0.6;
+            const count = phase2 ? 3 : 2;
+            for (let k = 0; k < count; k++) {
+              this.enemyShots.push({
+                kind: 'fruit',
+                x: b.x + (b.facing < 0 ? 12 : b.w - 12),
+                y: b.y + 38,
+                vx: b.facing * (270 + k * 95),
+                vy: -220 - k * 40,
+                r: 14,
+                life: 2.8
+              });
+            }
+            this.spawnParticles(b.x + b.w / 2, b.y + 35, 12, '#ffcf66', 140, 5, 100);
+            window.AudioEngine.sfx.meow();
+            b.timer = phase2 ? 1.45 : 1.95;
+          } else {
+            // KiKi agile orange-cat pounce!
+            b.vx = b.facing * (phase2 ? 295 : 230);
+            b.vy = phase2 ? -590 : -520;
+            window.AudioEngine.sfx.meow();
+            b.timer = phase2 ? 1.25 : 1.7;
+          }
         } else {
-          // Giant Slime Hop toward player
-          b.vx = b.facing * (phase2 ? 230 : 170);
-          b.vy = phase2 ? -580 : -500;
-          window.AudioEngine.sfx.bounce();
-          b.timer = phase2 ? 1.4 : 1.9;
+          if (roll < 0.55) {
+            // Water Sphere Barrage
+            b.spitTimer = 0.55;
+            const count = phase2 ? 3 : 2;
+            for (let k = 0; k < count; k++) {
+              this.enemyShots.push({
+                kind: 'water',
+                x: b.x + b.w / 2,
+                y: b.y + 24,
+                vx: b.facing * (240 + k * 90),
+                vy: -170 - k * 45,
+                r: 14,
+                life: 2.6
+              });
+            }
+            this.spawnParticles(b.x + b.w / 2, b.y + 20, 10, '#72dcff', 130, 5, 100);
+            b.timer = phase2 ? 1.55 : 2.1;
+          } else {
+            // Giant Slime Hop toward player
+            b.vx = b.facing * (phase2 ? 230 : 170);
+            b.vy = phase2 ? -580 : -500;
+            window.AudioEngine.sfx.bounce();
+            b.timer = phase2 ? 1.4 : 1.9;
+          }
         }
       }
 
       // Boss contact with player
       if (rectOverlap(p, b)) {
-        if ((p.vy > 0 && prevBottom <= b.y + 28) || p.dashTimer > 0) {
+        if (b.type === 'spinking' && p.shieldTimer > 0 && b.wobbleTimer <= 0) {
+          // Qiuqiu Hot Spring Shield absorbs Spin-King's momentum & drains massive Spin Gauge!
+          b.spinGauge = Math.max(0, b.spinGauge - 45);
+          b.vx = (p.x < b.x ? 1 : -1) * 180;
+          b.spinDashTimer = 0;
+          p.invulnTimer = 0.55;
+          this.shakeTimer = 0.25;
+          this.spawnParticles((p.x + b.x) / 2, b.y + b.h / 2, 20, '#9ef7ff', 180, 6, 80);
+          window.AudioEngine.sfx.gearClang();
+          if (b.spinGauge <= 0) {
+            b.wobbleTimer = 3.6;
+            this.addFloatText(b.x + b.w / 2, b.y - 44, window.I18N.t('toast_wobble'), '#ffe066');
+          } else {
+            this.addFloatText(b.x + b.w / 2, b.y - 26, window.I18N.t('toast_spin_down'), '#9ef7ff');
+          }
+        } else if ((p.vy > 0 && prevBottom <= b.y + 28) || p.dashTimer > 0 || p.spinLaunchTimer > 0) {
           p.vy = -500;
           b.hp = Math.max(0, b.hp - 16);
           b.hurtFlash = 0.2;
@@ -981,15 +1193,18 @@ window.GameEntities = (function () {
 
       const cx = b.x + b.w / 2;
       const cy = b.y + b.h / 2;
-      this.spawnParticles(cx, cy, 48, '#62dcff', 280, 8, 90);
+      const isKiki = b.type === 'kiki';
+      const isSpinKing = b.type === 'spinking';
+      this.spawnParticles(cx, cy, 48, isSpinKing ? '#5ef2a8' : (isKiki ? '#ffbe55' : '#62dcff'), 280, 8, 90);
       this.spawnParticles(cx, cy, 32, '#ffe97f', 220, 7, -40);
-      this.addFloatText(cx, cy - 30, window.I18N.t('toast_achoo'), '#ffe57f');
-      window.AudioEngine.sfx.sneeze();
+      this.addFloatText(cx, cy - 30, window.I18N.t(isSpinKing ? 'toast_burst' : (isKiki ? 'toast_meow_choo' : 'toast_achoo')), '#ffe57f');
+      if (isSpinKing) window.AudioEngine.sfx.burstFinish();
+      else window.AudioEngine.sfx.sneeze();
       setTimeout(() => window.AudioEngine.sfx.crystal(), 260);
 
-      // Cute blue bunny emerges!
+      // Cute purified critter emerges!
       this.critters.push({
-        kind: 'bunny',
+        kind: isSpinKing ? 'pangolin' : (isKiki ? 'kitten' : 'bunny'),
         x: cx,
         y: cy,
         vx: 70,

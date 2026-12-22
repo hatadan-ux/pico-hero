@@ -8,15 +8,19 @@ window.I18N = {
       game_subtitle: 'Pico Hero: 會噴辣椒粉的毛球',
       orientation_title: '請旋轉裝置',
       orientation_message: '本遊戲固定以 16:9 橫向顯示。請將手機轉為橫向以繼續。',
-      title_chapter: '第一章試玩版 · 露珠大陸',
-      title_tagline: '小小身軀，大大勇氣！與 Jonathan、球球、樂樂一起在青草坡淨化果醬魔物吧！',
+      title_chapter: '第一～三章 · 露珠大陸',
+      title_tagline: '小小身軀，大大勇氣！與 Jonathan、球球、樂樂一起橫越青草坡、迷霧果園與發條港吧！',
       btn_start: '開始冒險',
       btn_controls: '操作說明',
       btn_got_it: '知道了！',
       btn_enter_stage: '前往青草坡 →',
+      btn_enter_stage2: '前往迷霧果園 →',
+      btn_enter_stage3: '前往發條港 →',
+      btn_next_stage: '前往第二關：迷霧果園 →',
+      btn_next_stage3: '前往第三關：發條港 →',
       btn_skip: '略過對白',
       btn_resume: '繼續冒險',
-      btn_restart: '重新開始第一關',
+      btn_restart: '重新開始本關',
       btn_title: '返回標題畫面',
       btn_play_again: '再玩一次',
       btn_retry: '從紀錄點繼續',
@@ -25,7 +29,7 @@ window.I18N = {
       ios_fs_title: 'iPhone 滿版遊玩方式',
       ios_fs_desc: 'Safari 瀏覽器不支援直接隱藏網址列。請點選瀏覽器底部的「分享 ↑」按鈕，選擇「加入主畫面」，再從桌面圖示開啟即可享有完全無網址列的滿版遊戲體驗！',
       rotate_title: '請將手機橫放',
-      rotate_desc: '橫向螢幕能提供最完整的青草坡視野與最順手的觸控操作！轉為橫向後將自動開始遊戲。',
+      rotate_desc: '橫向螢幕能提供最完整的露珠大陸視野與最順手的觸控操作！轉為橫向後將自動開始遊戲。',
 
       char_jonathan: 'Jonathan',
       char_qiuqiu: '球球',
@@ -36,15 +40,25 @@ window.I18N = {
 
       hud_bond: '默契',
       stage1_short: '第一章：青草坡',
+      stage2_short: '第二章：迷霧果園',
+      stage3_short: '第三章：發條港',
       skill_qiuqiu: '溫泉結界',
       skill_lele: '辣椒粉衝',
 
       boss_name: '巨大泡泡史萊姆王',
-      boss_hint: '提示：按 K 或切換球球擋下水球並回血，按 L 或切換樂樂噴辣椒粉讓牠打噴嚏！',
+      boss2_name: '貪吃橘貓老大 KiKi',
+      boss3_name: '鐵甲旋風王（陀螺穿山甲）',
+      boss_hint: '提示：按 K 或切換球球擋下攻擊並回血，按 L 或切換樂樂噴辣椒粉讓牠打噴嚏！',
 
       map_intro_title: '露珠大陸 · 青草坡',
       map_intro_desc: '清晨的靈露在葉片上閃閃發亮。青禾鎮的見習冒險者 Jonathan 與靈露水豚「球球」、疾風倉鼠「樂樂」，正準備在青草坡展開第一次實戰任務……',
+      map2_intro_title: '露珠大陸 · 迷霧果園',
+      map2_intro_desc: '濃霧籠罩的果園裡果實頻頻失蹤！聽說一隻偷吃過量果醬果實的橘毛貓老大「KiKi」正在樹林深處大鬧，快搭上移動木梯去淨化牠吧！',
+      map3_intro_title: '露珠大陸 · 蒸汽谷鎮＆發條港',
+      map3_intro_desc: '發條港的「靈露戰鬥陀螺大賽」因高壓濁化燃料失控！暴走的【鐵甲旋風王】正在巨型齒輪競技盤中瘋狂旋轉——3、2、1，迴旋出發！',
       pin_slope: '★ 第一章：青草坡',
+      pin_orchard: '★ 第二章：迷霧果園',
+      pin_port: '★ 第三章：發條港',
 
       dlg_continue: '按空白鍵 / Enter 或點擊繼續 ▼',
       pause_title: '冒險暫停中',
@@ -52,7 +66,13 @@ window.I18N = {
 
       victory_pill: '第一章通關！《冒險手帳》進階',
       victory_title: '銅爪徽章閃耀著金光！',
-      victory_story: '巨大泡泡史萊姆王在「阿啾！」一聲中散去濁氣，變回溫馴可愛的小動物，並留下閃閃發亮的藍色果醬結晶！下一站：前往青禾鎮冒險者公會登錄吧！',
+      victory_story: '巨大泡泡史萊姆王在「阿啾！」一聲中散去濁氣，變回溫馴可愛的小動物，並留下閃閃發亮的藍色果醬結晶！下一站：前往迷霧果園調查失蹤案！',
+      victory2_pill: '第二章通關！《冒險手帳》銀邊共鳴',
+      victory2_title: '解鎖〈暖陽午睡領域〉！',
+      victory2_story: '貪吃橘貓老大 KiKi 在「喵啾！」大噴嚏中變回愛撒嬌的小橘貓，還留下了溫暖的琥珀果醬結晶與指向發條港的線索！',
+      victory3_pill: '第三章通關！《冒險手帳》進階銀葉徽章',
+      victory3_title: '銀葉徽章閃耀！Burst 爆裂淨化成功！',
+      victory3_story: '鐵甲旋風王在「咔鏘—阿啾！」中爆裂解體變回害羞小穿山甲，留下【翡翠疾風果醬結晶】！老船長送上了前往「低語森林」的星光列車通行證！',
       v_dew: '收集靈露',
       v_crystal: '果醬結晶',
       v_purified: '淨化魔物',
@@ -69,28 +89,38 @@ window.I18N = {
         <div class="ctrl-item"><strong>主角技能（J 或 Z）</strong>Jonathan：連發彈弓<br>球球：不動如山溫泉結界<br>樂樂：迴旋疾風辣椒衝</div>
         <div class="ctrl-item"><strong>一鍵呼叫夥伴支援（K / L）</strong>不切換也能發動！<br>K：呼叫球球展開溫泉護盾<br>L：呼叫樂樂噴射辣椒粉衝刺</div>
       `,
-      toast_checkpoint: '✓ 已抵達青草坡紀錄點！體力恢復！',
+      toast_checkpoint: '✓ 已抵達紀錄點！體力恢復！',
       toast_tunnel_hint: '這裡好窄！按 3 切換成「樂樂」鑽進去看看！',
       toast_spring_heal: '♨️ 暖陽水洼：球球感到超舒服，體力快速恢復！',
       toast_purified: '淨化成功！',
       toast_achoo: '阿啾！！',
-      toast_crystal: '獲得藍色果醬結晶！',
+      toast_meow_choo: '喵啾！！',
+      toast_go_shoot: '3、2、1，迴旋出發！',
+      toast_launcher_hint: '踩上發條彈射器，化身戰鬥陀螺飛越港口水道！',
+      toast_spin_down: '轉速大幅下降！',
+      toast_wobble: '軸心搖晃！快放辣椒粉爆裂！',
+      toast_burst: 'BURST 爆裂淨化！！',
+      toast_crystal: '獲得果醬結晶！',
     },
 
     en: {
       game_title: 'Pico Hero',
-      game_subtitle: 'Chapter 1: The Chili-Puffing Furball',
+      game_subtitle: 'Dewdrop Continent Adventure',
       orientation_title: 'Rotate Your Device',
       orientation_message: 'This game is fixed in landscape 16:9. Turn your phone sideways to continue.',
-      title_chapter: 'Chapter 1 Demo · Dewdrop Continent',
-      title_tagline: 'Tiny paws, huge courage! Join Jonathan, Qiuqiu & Lele to purify the Jam Monsters of Greengrass Slope!',
+      title_chapter: 'Chapters 1–3 · Dewdrop Continent',
+      title_tagline: 'Tiny paws, huge courage! Join Jonathan, Qiuqiu & Lele across Greengrass Slope, Misty Orchard & Clockwork Port!',
       btn_start: 'Start Adventure',
       btn_controls: 'Controls',
       btn_got_it: 'Got It!',
       btn_enter_stage: 'Enter Greengrass Slope →',
+      btn_enter_stage2: 'Enter Misty Orchard →',
+      btn_enter_stage3: 'Enter Clockwork Port →',
+      btn_next_stage: 'Next: Stage 2 Misty Orchard →',
+      btn_next_stage3: 'Next: Stage 3 Clockwork Port →',
       btn_skip: 'Skip',
       btn_resume: 'Resume',
-      btn_restart: 'Restart Stage 1',
+      btn_restart: 'Restart Stage',
       btn_title: 'Back to Title',
       btn_play_again: 'Play Again',
       btn_retry: 'Retry from Checkpoint',
@@ -99,7 +129,7 @@ window.I18N = {
       ios_fs_title: 'iPhone Fullscreen Tip',
       ios_fs_desc: 'iOS Safari does not allow web pages to hide the address bar directly. Tap the Share button (↑) at the bottom and choose "Add to Home Screen", then launch from your Home Screen for true fullscreen!',
       rotate_title: 'Please Rotate Your Device',
-      rotate_desc: 'Landscape mode gives you the best view of Greengrass Slope and comfortable touch controls! Rotate sideways to continue.',
+      rotate_desc: 'Landscape mode gives you the best view of Dewdrop Continent and comfortable touch controls! Rotate sideways to continue.',
 
       char_jonathan: 'Jonathan',
       char_qiuqiu: 'Qiuqiu',
@@ -110,15 +140,25 @@ window.I18N = {
 
       hud_bond: 'Bond',
       stage1_short: 'Ch.1: Greengrass Slope',
+      stage2_short: 'Ch.2: Misty Orchard',
+      stage3_short: 'Ch.3: Clockwork Port',
       skill_qiuqiu: 'Hot Spring',
       skill_lele: 'Chili Dash',
 
       boss_name: 'Giant Bubble Slime King',
-      boss_hint: 'Tip: Press K (or Qiuqiu) to block water balls & heal, press L (or Lele) for Chili Powder sneeze stun!',
+      boss2_name: 'Giant Tabby Boss KiKi',
+      boss3_name: 'Spin-King Pangolin',
+      boss_hint: 'Tip: Press K (or Qiuqiu) to block & heal, press L (or Lele) for Chili Powder sneeze stun!',
 
       map_intro_title: 'Dewdrop Continent · Greengrass Slope',
       map_intro_desc: 'Morning Dew sparkles across the hillside. Apprentice adventurer Jonathan, Dew Capybara Qiuqiu, and Gale Hamster Lele set out on their very first mission outside Greenwheat Town...',
+      map2_intro_title: 'Dewdrop Continent · Misty Orchard',
+      map2_intro_desc: 'Thick mist covers the orchard and ripe fruits keep vanishing! Rumor says a greedy orange tabby cat named KiKi grew huge after eating murky-dew fruits. Ride the wooden lifts to purify her!',
+      map3_intro_title: 'Dewdrop Continent · Clockwork Port',
+      map3_intro_desc: 'The Clockwork Port Battling-Top Cup went haywire! Spin-King Pangolin is whirling wildly inside the giant Gear Stadium—3, 2, 1, GO SHOOT!',
       pin_slope: '★ Ch.1: Greengrass Slope',
+      pin_orchard: '★ Ch.2: Misty Orchard',
+      pin_port: '★ Ch.3: Clockwork Port',
 
       dlg_continue: 'Press Space / Enter or Click to continue ▼',
       pause_title: 'Adventure Paused',
@@ -126,7 +166,13 @@ window.I18N = {
 
       victory_pill: 'Stage 1 Clear! Adventure Journal Upgraded',
       victory_title: 'The Copper Paw Badge Glows Gold!',
-      victory_story: 'With a mighty "ACHOO!", the Giant Bubble Slime King bursts into sparkling Blue Jam Crystals and returns to a gentle little critter! Next stop: Greenwheat Town Adventurer Guild!',
+      victory_story: 'With a mighty "ACHOO!", the Giant Bubble Slime King bursts into sparkling Blue Jam Crystals and returns to a gentle little critter! Next stop: Misty Orchard!',
+      victory2_pill: 'Stage 2 Clear! Silver-Trim Resonance',
+      victory2_title: 'Unlocked Sunwarm Nap Domain!',
+      victory2_story: 'With a hilarious "MEOW-CHOO!", Giant Tabby KiKi shrinks back into a cuddly purring orange kitten, gifting a glowing Amber Jam Crystal and clues pointing to Clockwork Port!',
+      victory3_pill: 'Stage 3 Clear! Silver Leaf Badge Unlocked',
+      victory3_title: 'Silver Leaf Shines! BURST FINISH!',
+      victory3_story: 'Spin-King Pangolin bursts free of its wild gears and returns to a shy little pangolin, leaving the Emerald Gale Jam Crystal and a Starlight Railway pass to Whispering Woods!',
       v_dew: 'Dew Collected',
       v_crystal: 'Jam Crystals',
       v_purified: 'Purified',
@@ -148,7 +194,13 @@ window.I18N = {
       toast_spring_heal: '♨️ Warm Puddle: Qiuqiu feels cozy — HP restored!',
       toast_purified: 'Purified!',
       toast_achoo: 'ACHOO!!',
-      toast_crystal: 'Found a Blue Jam Crystal!',
+      toast_meow_choo: 'MEOW-CHOO!!',
+      toast_go_shoot: '3, 2, 1, GO SHOOT!',
+      toast_launcher_hint: 'Step on the Spin Launcher to whirl across the harbor gap!',
+      toast_spin_down: 'Spin Speed Dropped!',
+      toast_wobble: 'Axis Wobbling! BURST NOW!',
+      toast_burst: 'BURST FINISH!!',
+      toast_crystal: 'Found a Jam Crystal!',
     }
   },
 
@@ -185,12 +237,88 @@ window.I18N = {
       zh: [
         { speaker: '樂樂', portrait: 'assets/portrait_lele.png', text: '噗——！正中紅心！史萊姆王打了好大一個噴嚏，炸出滿地閃亮亮的藍色果醬結晶啦！' },
         { speaker: '球球', portrait: 'assets/portrait_qiuqiu.png', text: '太好了……濁氣散去後，牠變回一隻愛吃藍莓的小藍兔囉。大家都很棒呢（微笑瞇眼）。' },
-        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: '哇！口袋裡的《冒險手帳》在發燙……原本黯淡的「銅爪徽章」亮起金光了！我們帶著果醬結晶回青禾鎮公會登錄吧！' }
+        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: '哇！口袋裡的《冒險手帳》在發燙……原本黯淡的「銅爪徽章」亮起金光了！下一站去迷霧果園調查失蹤案吧！' }
       ],
       en: [
         { speaker: 'Lele', portrait: 'assets/portrait_lele.png', text: 'POOF!! Direct hit! The Slime King let out a giant sneeze and burst into sparkling Blue Jam Crystals!' },
         { speaker: 'Qiuqiu', portrait: 'assets/portrait_qiuqiu.png', text: 'Wonderful... Once the murky Dew cleared, it turned back into a peaceful little blueberry bunny. Great teamwork everyone.' },
-        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: 'Whoa! My Adventure Journal is glowing warm... the Copper Paw Badge is shining gold! Let’s head back to Greenwheat Town Guild!' }
+        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: 'Whoa! My Adventure Journal is glowing warm... the Copper Paw Badge is shining gold! Next stop: Misty Orchard!' }
+      ]
+    },
+    intro2: {
+      zh: [
+        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: '這裡就是青禾鎮北邊的「迷霧果園」……霧氣好濃，樹上的蘋果跟水蜜桃也少了好多！' },
+        { speaker: '樂樂', portrait: 'assets/portrait_lele.png', text: '吱吱！我聞到超級香的橘子果醬味……還有一股毛茸茸的大貓味！前面有會移動的採果木梯，小心跳上去喔！' },
+        { speaker: '球球', portrait: 'assets/portrait_qiuqiu.png', text: '不要急、慢慢來……如果遇到暴躁的大貓，讓我用〈溫泉結界〉接住牠的果實吧。' }
+      ],
+      en: [
+        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: 'So this is Misty Orchard north of Greenwheat Town... The mist is so thick, and half the apples and peaches are missing!' },
+        { speaker: 'Lele', portrait: 'assets/portrait_lele.png', text: 'Squeak! I smell sweet amber jam... and a giant fluffy cat! Watch your footing on those moving wooden orchard lifts!' },
+        { speaker: 'Qiuqiu', portrait: 'assets/portrait_qiuqiu.png', text: 'No need to rush... If we meet a hyperactive cat, my Hot Spring Shield will catch those flying fruits calmly.' }
+      ]
+    },
+    boss2_intro: {
+      zh: [
+        { speaker: 'KiKi', portrait: 'assets/sprites/kiki_0.png', text: '喵嗷！！誰准你們闖進本貓老大的果園啦！這些亮晶晶的甜果實全——部都是我 KiKi 的！' },
+        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: '好大一隻橘毛貓！牠吃下太多濁化果實變得超級亢奮，大家小心牠的飛撲跟拍過來的果實！' },
+        { speaker: '球球', portrait: 'assets/portrait_qiuqiu.png', text: '牠只是吃太飽太焦躁了……按 K 讓我展開溫泉水氣安撫牠吧。' },
+        { speaker: '樂樂', portrait: 'assets/portrait_lele.png', text: '看我的噴嚏辣椒粉！讓大橘貓 KiKi 來個「喵啾！」醒醒腦！' }
+      ],
+      en: [
+        { speaker: 'KiKi', portrait: 'assets/sprites/kiki_0.png', text: 'MEOW!! Who let you into MY orchard?! Every single shiny sweet fruit belongs to Boss KiKi!' },
+        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: 'Whoa, a giant orange tabby cat! She ate way too many murky-dew fruits—watch out for her pounces and batted fruits!' },
+        { speaker: 'Qiuqiu', portrait: 'assets/portrait_qiuqiu.png', text: 'She’s just overexcited... Press K so my warm Hot Spring mist can soothe her.' },
+        { speaker: 'Lele', portrait: 'assets/portrait_lele.png', text: 'Time for Sneeze Chili Powder! One big "MEOW-CHOO!" coming right up!' }
+      ]
+    },
+    victory2: {
+      zh: [
+        { speaker: 'KiKi', portrait: 'assets/sprites/kiki_0.png', text: '喵啾……嗚哇，我剛才怎麼吃這麼多還亂發脾氣……對不起嘛（蹭蹭球球的毛）。果子都還給大家！' },
+        { speaker: '球球', portrait: 'assets/portrait_qiuqiu.png', text: '沒關係喔 KiKi，慢下來一起曬太陽吃點心更開心呢。' },
+        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: '太棒了！取得【琥珀果醬結晶】了！《冒險手帳》的銅爪徽章亮起銀邊，還拿到了指向「靜謐源泉」的殘缺地圖！' }
+      ],
+      en: [
+        { speaker: 'KiKi', portrait: 'assets/sprites/kiki_0.png', text: 'Meow-choo... Purrr, I ate way too fast and lost my temper... Sorry everyone! *nuzzles Qiuqiu* Here are all the fruits back!' },
+        { speaker: 'Qiuqiu', portrait: 'assets/portrait_qiuqiu.png', text: 'It’s okay, KiKi. Slowing down to share snacks in the warm sun is much nicer.' },
+        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: 'Awesome! We got the Amber Jam Crystal! Our Adventure Journal just resonated with silver trim—and KiKi found a torn map to the Still Spring!' }
+      ]
+    },
+    intro3: {
+      zh: [
+        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: '哇——這就是「蒸汽谷鎮與發條港」！夕陽下的紅白燈塔、星光鐵道，還有前面超酷的戰鬥陀螺發射台！' },
+        { speaker: '樂樂', portrait: 'assets/portrait_lele.png', text: '吱吱！踩上發條彈射器就會像戰鬥陀螺一樣高速飛越港口喔！本攻擊型毛球已經準備好 3、2、1 迴旋出發啦！' },
+        { speaker: '球球', portrait: 'assets/portrait_qiuqiu.png', text: '港口裡有好多轉個不停的發條陀螺小怪……遇到衝撞別硬拚，讓我用〈溫泉結界〉當軸心穩穩擋下來吧。' }
+      ],
+      en: [
+        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: 'Whoa—welcome to Steamvale Town & Clockwork Port! Look at the sunset lighthouse, Starlight Railway, and those awesome Spin Launchers!' },
+        { speaker: 'Lele', portrait: 'assets/portrait_lele.png', text: 'Squeak! Step on a Spin Launcher to whirl across the harbor like a real battling top! Attack-type furball ready—3, 2, 1, GO SHOOT!' },
+        { speaker: 'Qiuqiu', portrait: 'assets/portrait_qiuqiu.png', text: 'Watch out for those spinning mini top-slimes... Don’t clash head-on; let my Hot Spring Shield steady the center and stop them.' }
+      ]
+    },
+    boss3_intro: {
+      zh: [
+        { speaker: '鐵甲旋風王', portrait: 'assets/sprites/spinking_0.png', text: '嗡嗡嗡——！！誰敢踏進齒輪競技盤！？看我極限轉速的翡翠齒輪旋風，3、2、1，全部撞飛！' },
+        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: '是誤吸濁化燃料暴走的【鐵甲旋風王】！牠轉得太快，硬打傷害會被彈開！' },
+        { speaker: '球球', portrait: 'assets/portrait_qiuqiu.png', text: '交給我！等牠高速旋轉衝過來時，按 K 展開〈溫泉結界〉卸掉牠的轉速，把牠的轉速條歸零！' },
+        { speaker: '樂樂', portrait: 'assets/portrait_lele.png', text: '只要牠軸心開始搖晃，我馬上衝出去噴辣椒粉打出「BURST 爆裂淨化」！' }
+      ],
+      en: [
+        { speaker: 'Spin-King', portrait: 'assets/sprites/spinking_0.png', text: 'WHIRRRR!! Who dares enter my Gear Stadium?! Taste my maximum-RPM Emerald Cyclone—3, 2, 1, GO SHOOT!' },
+        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: 'It’s Spin-King Pangolin! It’s spinning way too fast—our normal shots barely scratch its armor!' },
+        { speaker: 'Qiuqiu', portrait: 'assets/portrait_qiuqiu.png', text: 'Leave it to me! Press K to block its spin dash with my Hot Spring Shield and drain its Spin Gauge!' },
+        { speaker: 'Lele', portrait: 'assets/portrait_lele.png', text: 'Once its axis starts wobbling, I’ll blast Chili Powder for a huge BURST FINISH!' }
+      ]
+    },
+    victory3: {
+      zh: [
+        { speaker: '樂樂', portrait: 'assets/portrait_lele.png', text: '咔鏘——BURST FINISH！！過載的發條齒輪通通彈開啦！原來裡面是一隻超害羞的小穿山甲！' },
+        { speaker: '球球', portrait: 'assets/portrait_qiuqiu.png', text: '轉得最快的人不一定站得最穩……守住平靜的軸心，才能一直轉下去呢（微笑）。' },
+        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: '太棒了！取得【翡翠疾風果醬結晶】，《冒險手帳》正式進階為閃亮的「銀葉徽章」！下一站：搭星光鐵道前往低語森林！' }
+      ],
+      en: [
+        { speaker: 'Lele', portrait: 'assets/portrait_lele.png', text: 'CLANG—BURST FINISH!! All the overloaded gears popped right off! Underneath it’s just a shy little pangolin!' },
+        { speaker: 'Qiuqiu', portrait: 'assets/portrait_qiuqiu.png', text: 'The fastest spinner isn’t always the steadiest... Keeping a calm center is what lets you keep spinning.' },
+        { speaker: 'Jonathan', portrait: 'assets/portrait_jonathan.png', text: 'We got the Emerald Gale Jam Crystal—and our Adventure Journal upgraded to the Silver Leaf Badge! Next stop: Whispering Woods!' }
       ]
     }
   },

@@ -17,6 +17,8 @@
   const elTouch = document.getElementById('touch-controls');
 
   let state = 'TITLE'; // TITLE, MAP_INTRO, DIALOGUE, PLAYING, PAUSED, VICTORY, GAMEOVER
+  let currentStage = 1; // 1: Greengrass Slope, 2: Misty Orchard (KiKi)
+  let selectedMapStage = 1;
   let world = new window.GameEntities.WorldState(window.LEVEL1);
 
   // Dialogue state
@@ -98,13 +100,50 @@
     }
   }
 
-  function beginStage1() {
-    world.reset(false);
-    window.AudioEngine.playMusic('stage1');
-    startDialogue('intro', () => {
+  function selectMapStage(stageNum) {
+    selectedMapStage = stageNum;
+    const pin1 = document.getElementById('map-pin-slope');
+    const pin2 = document.getElementById('map-pin-orchard');
+    const pin3 = document.getElementById('map-pin-port');
+    if (pin1) pin1.classList.toggle('selected', stageNum === 1);
+    if (pin2) pin2.classList.toggle('selected', stageNum === 2);
+    if (pin3) pin3.classList.toggle('selected', stageNum === 3);
+
+    const titleEl = document.getElementById('map-intro-title');
+    const descEl = document.getElementById('map-intro-desc');
+    const btnEl = document.getElementById('btn-enter-stage');
+    const tKey = stageNum === 3 ? 'map3_intro_title' : (stageNum === 2 ? 'map2_intro_title' : 'map_intro_title');
+    const dKey = stageNum === 3 ? 'map3_intro_desc' : (stageNum === 2 ? 'map2_intro_desc' : 'map_intro_desc');
+    const bKey = stageNum === 3 ? 'btn_enter_stage3' : (stageNum === 2 ? 'btn_enter_stage2' : 'btn_enter_stage');
+    if (titleEl) titleEl.textContent = window.I18N.t(tKey);
+    if (descEl) descEl.textContent = window.I18N.t(dKey);
+    if (btnEl) btnEl.textContent = window.I18N.t(bKey);
+  }
+
+  function startStage(stageNum) {
+    currentStage = stageNum;
+    const levelData = stageNum === 3 ? window.LEVEL3 : (stageNum === 2 ? window.LEVEL2 : window.LEVEL1);
+    world.setLevel(levelData);
+    window.AudioEngine.playMusic(levelData.musicTrack || 'stage1');
+
+    const stageBanner = document.getElementById('hud-stage-name');
+    if (stageBanner) {
+      stageBanner.textContent = window.I18N.t(stageNum === 3 ? 'stage3_short' : (stageNum === 2 ? 'stage2_short' : 'stage1_short'));
+    }
+    const bossNameEl = document.getElementById('boss-name');
+    if (bossNameEl) {
+      bossNameEl.textContent = window.I18N.t(stageNum === 3 ? 'boss3_name' : (stageNum === 2 ? 'boss2_name' : 'boss_name'));
+    }
+
+    const introKey = stageNum === 3 ? 'intro3' : (stageNum === 2 ? 'intro2' : 'intro');
+    startDialogue(introKey, () => {
       state = 'PLAYING';
       setScreenVisibility();
     });
+  }
+
+  function beginStage1() {
+    startStage(currentStage);
   }
 
   function updateHUD() {
@@ -148,6 +187,22 @@
     document.getElementById('v-crystal').textContent = `${world.crystalCount}/5`;
     document.getElementById('v-purified').textContent = world.purifiedCount;
     document.getElementById('v-time').textContent = `${mins}:${secs}`;
+
+    const isStage3 = currentStage === 3;
+    const isStage2 = currentStage === 2;
+    const badgeEl = document.getElementById('victory-badge');
+    if (badgeEl) badgeEl.textContent = isStage3 ? '🍃' : (isStage2 ? '🐱' : '🐾');
+    const pillEl = document.getElementById('victory-pill');
+    if (pillEl) pillEl.textContent = window.I18N.t(isStage3 ? 'victory3_pill' : (isStage2 ? 'victory2_pill' : 'victory_pill'));
+    const titleEl = document.getElementById('victory-title');
+    if (titleEl) titleEl.textContent = window.I18N.t(isStage3 ? 'victory3_title' : (isStage2 ? 'victory2_title' : 'victory_title'));
+    const storyEl = document.getElementById('victory-story');
+    if (storyEl) storyEl.textContent = window.I18N.t(isStage3 ? 'victory3_story' : (isStage2 ? 'victory2_story' : 'victory_story'));
+    const nextBtn = document.getElementById('btn-next-stage');
+    if (nextBtn) {
+      nextBtn.classList.toggle('hidden', isStage3);
+      nextBtn.textContent = window.I18N.t(isStage2 ? 'btn_next_stage3' : 'btn_next_stage');
+    }
 
     const score = world.crystalCount * 20 + world.purifiedCount * 8 + world.dewCount;
     const rank = score >= 130 ? 'S' : (score >= 95 ? 'A' : 'B');
@@ -202,7 +257,6 @@
   document.addEventListener('keydown', e => {
     window.AudioEngine.unlock();
     const code = normalizeKey(e);
-    console.log('[PicoHero keydown]', { state, rawCode: e.code, rawKey: e.key, keyCode: e.keyCode, normalized: code });
 
     if (GAME_KEYS.has(code) && (state === 'PLAYING' || state === 'DIALOGUE')) {
       e.preventDefault();
@@ -287,7 +341,9 @@
       const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
 
       if (isFullscreenActive()) {
-        if (exitFs) exitFs.call(document).catch(() => {});
+        if (exitFs) {
+          Promise.resolve(exitFs.call(document)).catch(() => {});
+        }
       } else if (reqFs) {
         Promise.resolve(reqFs.call(docEl))
           .then(() => {
@@ -295,12 +351,7 @@
               screen.orientation.lock('landscape').catch(() => {});
             }
           })
-          .catch(() => {
-            if (elModalIosFs) elModalIosFs.classList.remove('hidden');
-          });
-      } else {
-        // iOS Safari fallback: show Add to Home Screen guide
-        if (elModalIosFs) elModalIosFs.classList.remove('hidden');
+          .catch(() => {});
       }
     });
   }
@@ -321,6 +372,9 @@
     window.I18N.toggle();
     refreshAudioIcon();
     refreshFullscreenBtn();
+    selectMapStage(selectedMapStage);
+    const bossNameEl = document.getElementById('boss-name');
+    if (bossNameEl) bossNameEl.textContent = window.I18N.t(currentStage === 3 ? 'boss3_name' : (currentStage === 2 ? 'boss2_name' : 'boss_name'));
     if (state === 'DIALOGUE' && dlgSceneKey) {
       const lang = window.I18N.lang;
       const newQueue = (window.I18N.dialogues[dlgSceneKey] && window.I18N.dialogues[dlgSceneKey][lang]) || [];
@@ -352,9 +406,14 @@
   document.getElementById('btn-start').addEventListener('click', () => {
     window.AudioEngine.unlock();
     window.AudioEngine.playMusic('title');
+    selectMapStage(selectedMapStage);
     state = 'MAP_INTRO';
     setScreenVisibility();
   });
+
+  document.getElementById('map-pin-slope').addEventListener('click', () => selectMapStage(1));
+  document.getElementById('map-pin-orchard').addEventListener('click', () => selectMapStage(2));
+  document.getElementById('map-pin-port').addEventListener('click', () => selectMapStage(3));
 
   document.getElementById('btn-controls').addEventListener('click', () => {
     elControls.classList.remove('hidden');
@@ -364,7 +423,13 @@
   });
 
   document.getElementById('btn-enter-stage').addEventListener('click', () => {
-    beginStage1();
+    startStage(selectedMapStage);
+  });
+
+  document.getElementById('btn-next-stage').addEventListener('click', () => {
+    const nextStage = currentStage === 1 ? 2 : 3;
+    selectedMapStage = nextStage;
+    startStage(nextStage);
   });
 
   elDialogue.addEventListener('click', () => advanceDialogue());
@@ -400,7 +465,7 @@
   document.getElementById('btn-retry-cp').addEventListener('click', () => {
     world.reset(true);
     state = 'PLAYING';
-    window.AudioEngine.playMusic('stage1');
+    window.AudioEngine.playMusic(world.level.musicTrack || 'stage1');
     setScreenVisibility();
   });
   document.getElementById('btn-restart-full').addEventListener('click', () => beginStage1());
@@ -473,14 +538,16 @@
 
       world.update(dt, input, {
         onBossTrigger: () => {
-          window.AudioEngine.playMusic('boss');
-          startDialogue('boss_intro', () => {
+          window.AudioEngine.playMusic(world.level.bossTrack || 'boss');
+          const bDlg = currentStage === 3 ? 'boss3_intro' : (currentStage === 2 ? 'boss2_intro' : 'boss_intro');
+          startDialogue(bDlg, () => {
             state = 'PLAYING';
             setScreenVisibility();
           });
         },
         onBossDefeated: () => {
-          startDialogue('victory', () => {
+          const vDlg = currentStage === 3 ? 'victory3' : (currentStage === 2 ? 'victory2' : 'victory');
+          startDialogue(vDlg, () => {
             showVictoryScreen();
           });
         },

@@ -646,6 +646,35 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  transition: transform 0.15s;
+}
+.map-pin:hover {
+  transform: translate(-50%, -50%) scale(1.08);
+}
+#map-pin-orchard {
+  left: 74%;
+  top: 56%;
+}
+#map-pin-port {
+  left: 20%;
+  top: 60%;
+}
+.pin-pulse.orchard {
+  background: #ff9c33;
+  box-shadow: 0 0 0 6px rgba(255, 156, 51, 0.38);
+}
+.pin-pulse.port {
+  background: #35d48a;
+  box-shadow: 0 0 0 6px rgba(53, 212, 138, 0.38);
+}
+.map-pin.selected .pin-label {
+  background: #d97a16;
+  color: #fff;
+  box-shadow: 0 0 0 3px #fff8ea;
 }
 
 .pin-pulse {

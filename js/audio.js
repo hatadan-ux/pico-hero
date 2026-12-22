@@ -139,6 +139,94 @@ window.AudioEngine = (function () {
       leadType: 'triangle',
       bassType: 'sawtooth'
     },
+    stage2: {
+      // Whimsical Misty Orchard Ghibli waltz
+      tempoMs: 195,
+      melody: [
+        74, 0, 77, 81, 84, 0, 81, 79,
+        77, 74, 72, 0, 74, 0, 0, 0,
+        76, 0, 79, 81, 86, 0, 84, 81,
+        79, 77, 76, 0, 77, 0, 0, 0,
+        81, 0, 84, 86, 88, 0, 86, 84,
+        81, 79, 77, 0, 79, 0, 81, 0,
+        77, 74, 72, 74, 77, 79, 81, 79,
+        74, 0, 0, 0, 74, 0, 0, 0
+      ],
+      bass: [
+        50, 0, 57, 0, 53, 0, 57, 0,
+        48, 0, 55, 0, 50, 0, 57, 0,
+        52, 0, 59, 0, 53, 0, 57, 0,
+        55, 0, 50, 0, 53, 0, 57, 0,
+        57, 0, 53, 0, 55, 0, 59, 0,
+        53, 0, 57, 0, 55, 0, 52, 0,
+        50, 0, 57, 0, 55, 0, 52, 0,
+        50, 0, 57, 0, 50, 0, 0, 0
+      ],
+      leadType: 'sine',
+      bassType: 'triangle'
+    },
+    boss2: {
+      // Playful agile orange-cat chase theme!
+      tempoMs: 135,
+      melody: [
+        74, 77, 81, 0, 79, 77, 76, 0,
+        74, 76, 77, 81, 84, 0, 81, 0,
+        86, 84, 81, 79, 77, 0, 79, 81,
+        76, 74, 72, 74, 76, 0, 81, 0
+      ],
+      bass: [
+        50, 50, 57, 0, 48, 48, 55, 0,
+        46, 46, 53, 0, 50, 0, 57, 0,
+        53, 53, 57, 0, 55, 55, 59, 0,
+        52, 0, 48, 0, 50, 0, 57, 0
+      ],
+      leadType: 'triangle',
+      bassType: 'sawtooth'
+    },
+    stage3: {
+      // Upbeat Clockwork Port harbor adventure march!
+      tempoMs: 170,
+      melody: [
+        76, 79, 83, 84, 83, 79, 76, 0,
+        74, 76, 79, 81, 79, 0, 76, 0,
+        79, 81, 83, 86, 88, 0, 86, 83,
+        81, 79, 76, 74, 76, 0, 0, 0,
+        83, 0, 84, 83, 79, 76, 74, 0,
+        76, 79, 81, 83, 84, 0, 83, 0,
+        88, 86, 84, 83, 81, 79, 76, 79,
+        83, 0, 79, 0, 76, 0, 0, 0
+      ],
+      bass: [
+        52, 0, 59, 0, 55, 0, 59, 0,
+        50, 0, 57, 0, 52, 0, 59, 0,
+        55, 0, 59, 0, 57, 0, 60, 0,
+        54, 0, 59, 0, 52, 0, 59, 0,
+        55, 0, 59, 0, 52, 0, 57, 0,
+        53, 0, 57, 0, 55, 0, 59, 0,
+        57, 0, 60, 0, 55, 0, 59, 0,
+        52, 0, 59, 0, 52, 0, 0, 0
+      ],
+      leadType: 'triangle',
+      bassType: 'triangle'
+    },
+    boss3: {
+      // High-energy Beyblade Stadium showdown!
+      tempoMs: 125,
+      melody: [
+        76, 0, 79, 81, 83, 84, 83, 79,
+        76, 79, 83, 86, 88, 0, 86, 0,
+        83, 81, 79, 76, 79, 81, 83, 0,
+        81, 79, 76, 74, 76, 0, 83, 0
+      ],
+      bass: [
+        47, 47, 52, 52, 50, 50, 55, 55,
+        48, 48, 52, 52, 55, 0, 59, 0,
+        45, 45, 52, 52, 47, 47, 54, 54,
+        48, 0, 50, 0, 52, 0, 59, 0
+      ],
+      leadType: 'triangle',
+      bassType: 'sawtooth'
+    },
     victory: {
       tempoMs: 210,
       melody: [
@@ -277,6 +365,51 @@ window.AudioEngine = (function () {
       playTone(440, now, 0.1, 'triangle', 0.28, sfxGain);
       playTone(880, now + 0.11, 0.18, 'sawtooth', 0.22, sfxGain);
       playTone(300, now + 0.2, 0.18, 'triangle', 0.25, sfxGain);
+    },
+
+    meow() {
+      if (!ensureContext() || muted) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(860, now + 0.12);
+      osc.frequency.exponentialRampToValueAtTime(480, now + 0.28);
+      g.gain.setValueAtTime(0.26, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc.connect(g); g.connect(sfxGain);
+      osc.start(now); osc.stop(now + 0.31);
+    },
+
+    spinLaunch() {
+      if (!ensureContext() || muted) return;
+      const now = ctx.currentTime;
+      // Zip-cord + rising top whirl!
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(1180, now + 0.26);
+      g.gain.setValueAtTime(0.22, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc.connect(g); g.connect(sfxGain);
+      osc.start(now); osc.stop(now + 0.32);
+    },
+
+    gearClang() {
+      if (!ensureContext() || muted) return;
+      const now = ctx.currentTime;
+      playTone(1046, now, 0.14, 'triangle', 0.28, sfxGain);
+      playTone(1568, now + 0.03, 0.16, 'sine', 0.22, sfxGain);
+    },
+
+    burstFinish() {
+      if (!ensureContext() || muted) return;
+      const now = ctx.currentTime;
+      [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => {
+        playTone(f, now + i * 0.045, 0.32, 'triangle', 0.26, sfxGain);
+      });
     },
 
     dew() {

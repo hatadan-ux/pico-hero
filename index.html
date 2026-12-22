@@ -17,8 +17,8 @@
       document.head.appendChild(m);
     }
   </script>
-  <title>皮可小英雄 Pico Hero — 第一章：青草坡</title>
-  <link rel="stylesheet" href="css/style.css?v=6" />
+  <title>皮可小英雄 Pico Hero — 露珠大陸大冒險</title>
+  <link rel="stylesheet" href="css/style.css?v=9" />
 </head>
 <body>
   <div id="game-shell">
@@ -160,19 +160,27 @@
       </div>
     </div>
 
-    <!-- World Map Intro Overlay -->
+    <!-- World Map Intro Overlay (Clickable Chapter 1 & Chapter 2 Pins!) -->
     <div id="screen-map" class="overlay-screen hidden">
       <div class="map-intro-card">
         <div class="map-frame">
-          <img id="intro-map-img" src="assets/map_tw.jpeg" alt="Dewdrop Continent" />
-          <div class="map-pin" id="map-pin-slope">
+          <img id="intro-map-img" src="assets/map_tw.jpeg?v=4" alt="Dewdrop Continent" />
+          <button class="map-pin selected" id="map-pin-slope" data-stage="1" type="button">
             <span class="pin-pulse"></span>
             <span class="pin-label" data-i18n="pin_slope">★ 第一章：青草坡</span>
-          </div>
+          </button>
+          <button class="map-pin" id="map-pin-orchard" data-stage="2" type="button">
+            <span class="pin-pulse orchard"></span>
+            <span class="pin-label" data-i18n="pin_orchard">★ 第二章：迷霧果園</span>
+          </button>
+          <button class="map-pin" id="map-pin-port" data-stage="3" type="button">
+            <span class="pin-pulse port"></span>
+            <span class="pin-label" data-i18n="pin_port">★ 第三章：發條港</span>
+          </button>
         </div>
         <div class="map-caption">
-          <h2 data-i18n="map_intro_title">露珠大陸 · 青草坡</h2>
-          <p data-i18n="map_intro_desc">清晨的靈露在葉片上閃閃發亮。見習冒險者 Jonathan 與水豚球球、倉鼠樂樂，正準備在青禾鎮外的青草坡展開第一次實戰任務……</p>
+          <h2 id="map-intro-title" data-i18n="map_intro_title">露珠大陸 · 青草坡</h2>
+          <p id="map-intro-desc" data-i18n="map_intro_desc">清晨的靈露在葉片上閃閃發亮。見習冒險者 Jonathan 與水豚球球、倉鼠樂樂，正準備在青禾鎮外的青草坡展開第一次實戰任務……</p>
           <button id="btn-enter-stage" class="primary-btn" data-i18n="btn_enter_stage">前往青草坡 →</button>
         </div>
       </div>
@@ -209,10 +217,10 @@
     <!-- Victory / Adventure Journal Overlay -->
     <div id="screen-victory" class="overlay-screen hidden">
       <div class="journal-card">
-        <div class="journal-badge">🐾</div>
-        <div class="badge-pill" data-i18n="victory_pill">第一章通關！《冒險手帳》進階</div>
-        <h2 data-i18n="victory_title">銅爪徽章閃耀著金光！</h2>
-        <p id="victory-story" data-i18n="victory_story">巨大泡泡史萊姆王在「阿啾！」一聲中化作溫馴的小藍兔，留下了閃閃發亮的藍色果醬結晶！下一站：前往青禾鎮冒險者公會登錄吧！</p>
+        <div class="journal-badge" id="victory-badge">🐾</div>
+        <div class="badge-pill" id="victory-pill" data-i18n="victory_pill">第一章通關！《冒險手帳》進階</div>
+        <h2 id="victory-title" data-i18n="victory_title">銅爪徽章閃耀著金光！</h2>
+        <p id="victory-story" data-i18n="victory_story">巨大泡泡史萊姆王在「阿啾！」一聲中化作溫馴的小藍兔，留下了閃閃發亮的藍色果醬結晶！下一站：前往迷霧果園調查失蹤案！</p>
 
         <div class="victory-stats">
           <div class="v-stat"><span class="v-icon">💧</span><span data-i18n="v_dew">收集靈露</span><strong id="v-dew">0</strong></div>
@@ -223,7 +231,8 @@
         </div>
 
         <div class="modal-actions">
-          <button id="btn-play-again" class="primary-btn" data-i18n="btn_play_again">再玩一次</button>
+          <button id="btn-next-stage" class="primary-btn" data-i18n="btn_next_stage">前往第二關：迷霧果園 →</button>
+          <button id="btn-play-again" class="secondary-btn" data-i18n="btn_play_again">再玩一次</button>
           <button id="btn-victory-title" class="secondary-btn" data-i18n="btn_title">返回標題畫面</button>
         </div>
       </div>
@@ -277,11 +286,13 @@
     </div>
   </div>
 
-  <script src="js/i18n.js?v=6"></script>
-  <script src="js/audio.js?v=6"></script>
-  <script src="js/level1.js?v=6"></script>
-  <script src="js/entities.js?v=6"></script>
-  <script src="js/renderer.js?v=6"></script>
-  <script src="js/main.js?v=6"></script>
+  <script src="js/i18n.js?v=9"></script>
+  <script src="js/audio.js?v=9"></script>
+  <script src="js/level1.js?v=9"></script>
+  <script src="js/level2.js?v=9"></script>
+  <script src="js/level3.js?v=9"></script>
+  <script src="js/entities.js?v=9"></script>
+  <script src="js/renderer.js?v=9"></script>
+  <script src="js/main.js?v=9"></script>
 </body>
 </html>
